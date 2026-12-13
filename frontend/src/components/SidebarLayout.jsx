@@ -78,7 +78,7 @@ export default function SidebarLayout() {
   };
 
   return (
-    <div className="min-h-screen flex bg-[#060913] text-slate-100 relative overflow-x-hidden">
+    <div className="min-h-screen flex bg-[#060913] text-slate-100 relative overflow-x-clip">
       {/* Midnight Aurora Ambient Glows */}
       <div className="no-print pointer-events-none fixed inset-0 overflow-hidden z-0">
         <div className="absolute -top-40 left-1/4 w-[560px] h-[560px] rounded-full bg-emerald-500/10 blur-[140px]" />
@@ -284,7 +284,7 @@ export default function SidebarLayout() {
           </div>
         )}
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1600px] w-full mx-auto">
+        <main className="flex-1 w-full max-w-none px-4 sm:px-6 lg:px-8 py-5">
           <Outlet />
         </main>
       </div>

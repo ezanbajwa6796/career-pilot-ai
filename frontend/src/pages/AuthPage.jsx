@@ -66,14 +66,28 @@ export default function AuthPage() {
           throw new Error('Password must be at least 6 characters long.');
         }
         const data = await signUpWithEmail(email.trim(), password, fullName.trim());
-        if (data?.user && !data?.session) {
-          setInfoMessage('Account created! Check your email inbox to confirm, then sign in.');
-        } else {
-          navigate('/dashboard');
+        if (data?.session) {
+          navigate('/dashboard', { replace: true });
+          return;
         }
+        // Fallback: if Supabase created the user with email confirmation disabled, sign in immediately
+        try {
+          const signInData = await signInWithEmail(email.trim(), password);
+          if (signInData?.session) {
+            navigate('/dashboard', { replace: true });
+            return;
+          }
+        } catch (loginErr) {
+          if (String(loginErr?.message || '').toLowerCase().includes('confirm')) {
+            setInfoMessage('Account created! Please confirm your email if required by your Supabase project settings.');
+            return;
+          }
+          throw loginErr;
+        }
+        navigate('/dashboard', { replace: true });
       } else {
         await signInWithEmail(email.trim(), password);
-        navigate('/dashboard');
+        navigate('/dashboard', { replace: true });
       }
     } catch (err) {
       setError(err.message || 'Authentication failed. Please check your credentials.');

@@ -1,10 +1,11 @@
 from typing import List, Optional
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
 
 from app.models.schemas import JobMatchRequest, JobSearchResponse
 from app.services.cv_formatter import cv_data_to_text, extract_skills_from_cv_data
 from app.services.groq_service import extract_job_search_intent, score_jobs_against_cv
 from app.services.jobs_service import search_live_jobs
+from app.services.resume_parser import extract_resume_text
 
 router = APIRouter(prefix="/api/jobs", tags=["Live Job Finder"])
 
@@ -26,12 +27,14 @@ async def get_jobs(
         skills_list = [s.strip() for s in (cv_skills or "").split(",") if s.strip()]
         inferred_skills = skills_list[:6]
         if not inferred_query:
-            # Keep search query strictly a short 2-3 word job title
             role_words = (cv_role or "").strip().split()
-            inferred_query = " ".join(role_words[:3]) if role_words else "Software Engineer"
+            inferred_query = " ".join(role_words[:3]) if role_words else ""
 
     if not inferred_query:
-        raise HTTPException(status_code=400, detail="Please provide a job search query or CV details.")
+        raise HTTPException(
+            status_code=400,
+            detail="Please select or enter your target field/role, or upload/select your CV to find matching jobs.",
+        )
 
     try:
         jobs, sources_used = await search_live_jobs(
@@ -66,10 +69,10 @@ async def match_jobs_with_cv(payload: JobMatchRequest):
     inferred_skills: List[str] = extract_skills_from_cv_data(payload.cv_data or {})[:6]
 
     if payload.mode == "match":
-        if not cv_text:
+        if not cv_text or len(cv_text) < 20:
             raise HTTPException(
                 status_code=400,
-                detail="No CV content found. Please build or select a CV first to use 'Match My CV' mode.",
+                detail="Please select or enter your target field/role, or upload/select your CV to find matching jobs.",
             )
         intent = await extract_job_search_intent(cv_text)
         raw_role = str(intent.get("search_query") or intent.get("primary_role") or inferred_query or "Software Engineer").strip()
@@ -78,7 +81,10 @@ async def match_jobs_with_cv(payload: JobMatchRequest):
             inferred_skills = [str(s) for s in intent["top_skills"]][:6]
 
     if not inferred_query:
-        raise HTTPException(status_code=400, detail="Please enter a job title or keywords to search.")
+        raise HTTPException(
+            status_code=400,
+            detail="Please select or enter your target field/role, or upload/select your CV to find matching jobs.",
+        )
 
     try:
         jobs, sources_used = await search_live_jobs(
@@ -91,6 +97,42 @@ async def match_jobs_with_cv(payload: JobMatchRequest):
         raise HTTPException(status_code=500, detail=f"Live job search failed: {str(exc)}")
 
     if cv_text and jobs:
+        jobs = await score_jobs_against_cv(cv_text, jobs)
+
+    return JobSearchResponse(
+        jobs=jobs,
+        inferred_query=inferred_query,
+        inferred_skills=inferred_skills,
+        sources_used=sources_used,
+    )
+
+
+@router.post("/match-upload", response_model=JobSearchResponse)
+async def match_jobs_with_uploaded_cv(
+    file: UploadFile = File(...),
+    location: str = Form(default=""),
+    remote_only: bool = Form(default=False),
+    employment_type: str = Form(default=""),
+):
+    contents = await file.read()
+    cv_text = extract_resume_text(file.filename or "", contents)
+
+    intent = await extract_job_search_intent(cv_text)
+    raw_role = str(intent.get("search_query") or intent.get("primary_role") or "Software Engineer").strip()
+    inferred_query = " ".join(raw_role.split()[:3]) or "Software Engineer"
+    inferred_skills = [str(s) for s in (intent.get("top_skills") or [])][:6]
+
+    try:
+        jobs, sources_used = await search_live_jobs(
+            query=inferred_query,
+            location=location.strip(),
+            remote_only=remote_only,
+            employment_type=employment_type.strip(),
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Live job search failed: {str(exc)}")
+
+    if jobs:
         jobs = await score_jobs_against_cv(cv_text, jobs)
 
     return JobSearchResponse(

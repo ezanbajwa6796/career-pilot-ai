@@ -30,7 +30,7 @@ export const DEMO_CV_DATA = {
     photoUrl: DEMO_AVATAR_SVG,
   },
   summary:
-    'Award-winning Creative & Product Director with 9+ years leading brand identity, design systems, and digital product campaigns. Directed multi-disciplinary teams across fintech and SaaS to reach 1M+ users and support $250M+ growth milestones.',
+    'Award-winning Creative & Product Director with 9+ years leading brand identity, scalable design systems, and high-conversion digital product experiences. Directed cross-functional teams of 15+ designers and engineers across fintech and SaaS to reach 1M+ users and support $250M+ growth milestones.',
   experience: [
     {
       id: 'demo-exp-1',
@@ -41,9 +41,9 @@ export const DEMO_CV_DATA = {
       endDate: 'Present',
       current: true,
       bullets: [
-        'Lead creative team of 8 designers across brand, product, and marketing.',
-        'Directed brand refresh reaching 1M+ merchants across Africa.',
-        'Designed campaign assets for $250M Series D funding announcement.',
+        'Lead creative team of 8 designers across brand, product UX, and growth marketing.',
+        'Directed global brand refresh reaching 1M+ merchants across 30+ countries.',
+        'Designed executive campaign assets for $250M Series D funding announcement.',
       ],
     },
     {
@@ -55,8 +55,22 @@ export const DEMO_CV_DATA = {
       endDate: 'Apr 2022',
       current: false,
       bullets: [
-        'Created visual identity system for global developer talent marketplace.',
-        'Produced 50+ multi-channel campaigns driving 300% increase in engagement.',
+        'Created unified visual identity system for global developer talent marketplace.',
+        'Produced 50+ multi-channel campaigns driving 300% increase in user engagement.',
+        'Partnered with product engineering to cut checkout drop-off by 28%.',
+      ],
+    },
+    {
+      id: 'demo-exp-3',
+      role: 'Lead Visual Designer',
+      company: 'Paystack Studio',
+      location: 'Lagos',
+      startDate: 'Jul 2016',
+      endDate: 'Dec 2018',
+      current: false,
+      bullets: [
+        'Spearheaded merchant onboarding UI redesign, boosting activation rates by 41%.',
+        'Established motion & typography guidelines adopted across 12 product squads.',
       ],
     },
   ],
@@ -66,7 +80,7 @@ export const DEMO_CV_DATA = {
       name: 'AfroPay Design System',
       techStack: 'Figma, React, Tailwind Tokens',
       link: 'chiomaokafor.design/afropay',
-      description: 'Unified 140+ accessible UI components across web & mobile checkout flows.',
+      description: 'Unified 140+ accessible UI components across web & mobile checkout flows, cutting dev handoff time by 45%.',
       bullets: [],
     },
     {
@@ -74,7 +88,7 @@ export const DEMO_CV_DATA = {
       name: 'Motion Brand Kit',
       techStack: 'After Effects, Lottie, Blender',
       link: 'behance.net/chiomaokafor',
-      description: 'Interactive 3D motion guideline library adopted by 30+ regional teams.',
+      description: 'Interactive 3D motion guideline library adopted by 30+ regional product and marketing teams.',
       bullets: [],
     },
   ],
@@ -96,10 +110,16 @@ export const DEMO_CV_DATA = {
       items: [
         { name: 'Figma & Design Systems', level: 5 },
         { name: 'Adobe Creative Suite', level: 5 },
-        { name: 'Motion Design', level: 4 },
         { name: 'Brand Strategy', level: 5 },
-        { name: '3D Design (Blender)', level: 3 },
-        { name: 'React & CSS Tokens', level: 4 },
+        { name: 'Motion Design', level: 4 },
+      ],
+    },
+    {
+      id: 'demo-sk-2',
+      category: 'Frontend & Prototyping',
+      items: [
+        { name: 'React & Design Tokens', level: 4 },
+        { name: '3D Design (Blender)', level: 4 },
       ],
     },
   ],
@@ -114,5 +134,15 @@ export const DEMO_CV_DATA = {
       issuer: 'Coursera / Google',
       year: '2023',
     },
+    {
+      id: 'demo-cert-2',
+      name: 'Design Systems Architecture',
+      issuer: 'Figma Academy',
+      year: '2024',
+    },
+  ],
+  highlights: [
+    'Featured Speaker at Africa Design Summit 2024 (2,500+ attendees)',
+    'Winner — Best FinTech Brand Identity Award 2023',
   ],
 };

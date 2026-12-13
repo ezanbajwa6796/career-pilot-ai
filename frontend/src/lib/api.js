@@ -105,6 +105,22 @@ export const api = {
     return handleResponse(res);
   },
 
+  async matchJobsUpload(file, { location = '', remote_only = false, employment_type = '' } = {}) {
+    const authHeaders = await getAuthHeaders();
+    const formData = new FormData();
+    formData.append('file', file);
+    if (location) formData.append('location', location);
+    formData.append('remote_only', String(Boolean(remote_only)));
+    if (employment_type) formData.append('employment_type', employment_type);
+
+    const res = await fetch(`${API_BASE_URL}/api/jobs/match-upload`, {
+      method: 'POST',
+      headers: authHeaders,
+      body: formData,
+    });
+    return handleResponse(res);
+  },
+
   async generateRoadmap(payload) {
     const authHeaders = await getAuthHeaders();
     const res = await fetch(`${API_BASE_URL}/api/skill-gap`, {

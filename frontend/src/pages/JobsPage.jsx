@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import {
   Briefcase,
   Search,
@@ -11,9 +11,34 @@ import {
   Loader2,
   AlertCircle,
   Wifi,
+  Upload,
+  FileText,
+  Info,
 } from 'lucide-react';
 import { api } from '../lib/api';
 import { useCareer } from '../context/CareerContext';
+
+const QUICK_FIELD_CHIPS = [
+  'Embedded Engineer',
+  'AI Engineer',
+  'Full Stack Developer',
+  'Data Analyst',
+  'Product Designer',
+  'Cloud DevOps Engineer',
+];
+
+const EMPTY_SEARCH_PROMPT =
+  'Please select or enter your target field/role, or upload/select your CV to find matching jobs.';
+
+function hasMeaningfulCV(cvData) {
+  if (!cvData) return false;
+  const p = cvData.personalInfo || {};
+  if ((p.jobTitle || '').trim()) return true;
+  if ((cvData.summary || '').trim().length > 15) return true;
+  if ((cvData.experience || []).some((e) => e.role || e.company || e.bullets?.some(Boolean))) return true;
+  if ((cvData.skills || []).some((g) => (g.items || []).length > 0)) return true;
+  return false;
+}
 
 function CompanyAvatar({ name, logo }) {
   const [imgErr, setImgErr] = useState(false);
@@ -43,72 +68,141 @@ function CompanyAvatar({ name, logo }) {
 }
 
 export default function JobsPage() {
-  const { cvData } = useCareer();
+  const { resumes, cvData } = useCareer();
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
 
-  const [mode, setMode] = useState('match');
+  // Two primary modes: 'role' (Search by Role / Field) | 'cv' (Match by CV)
+  const [mode, setMode] = useState('role');
+  // Sub-mode inside 'cv': 'saved' | 'upload'
+  const [cvSubMode, setCvSubMode] = useState('saved');
+
   const [query, setQuery] = useState('');
+  const [selectedResumeId, setSelectedResumeId] = useState('');
+  const [uploadedFile, setUploadedFile] = useState(null);
   const [location, setLocation] = useState('');
   const [remoteOnly, setRemoteOnly] = useState(false);
   const [employmentType, setEmploymentType] = useState('');
-  const [sourceFilter, setSourceFilter] = useState('all'); // 'all' | 'linkedin' | 'other'
+  const [sourceFilter, setSourceFilter] = useState('all');
 
   const [jobs, setJobs] = useState([]);
   const [inferredQuery, setInferredQuery] = useState('');
   const [inferredSkills, setInferredSkills] = useState([]);
   const [sourcesUsed, setSourcesUsed] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [helperWarning, setHelperWarning] = useState('');
   const [error, setError] = useState('');
   const [hasSearched, setHasSearched] = useState(false);
+
+  // Sync default selected saved CV ID if resumes exist
+  useEffect(() => {
+    if (resumes.length > 0 && !selectedResumeId) {
+      const primary = resumes.find((r) => r.is_primary) || resumes[0];
+      setSelectedResumeId(primary.id);
+    }
+  }, [resumes, selectedResumeId]);
 
   const runSearch = async ({ overrideMode, overrideQuery } = {}) => {
     const activeMode = overrideMode || mode;
     const activeQuery = (overrideQuery ?? query).trim();
 
     setError('');
-    setLoading(true);
-    setHasSearched(true);
+    setHelperWarning('');
 
-    try {
-      let res;
-      if (activeMode === 'match') {
-        res = await api.matchJobs({
-          mode: 'match',
-          cv_data: cvData,
-          location,
-          remote_only: remoteOnly,
-          employment_type: employmentType,
-        });
-      } else {
-        if (!activeQuery) {
-          throw new Error('Please enter a job title or keyword.');
-        }
-        res = await api.searchJobsGet({
+    if (activeMode === 'role') {
+      if (!activeQuery) {
+        setHelperWarning(EMPTY_SEARCH_PROMPT);
+        return;
+      }
+      setLoading(true);
+      setHasSearched(true);
+      try {
+        const res = await api.searchJobsGet({
           query: activeQuery,
           location,
           remote_only: remoteOnly,
           employment_type: employmentType,
           mode: 'custom',
         });
+        setJobs(res.jobs || []);
+        setInferredQuery(res.inferred_query || activeQuery);
+        setInferredSkills(res.inferred_skills || []);
+        setSourcesUsed(res.sources_used || []);
+        setSourceFilter('all');
+      } catch (err) {
+        setError(err.message || 'Unable to fetch live jobs right now.');
+      } finally {
+        setLoading(false);
       }
+      return;
+    }
+
+    // Match by CV mode
+    if (cvSubMode === 'saved') {
+      const chosenRow = resumes.find((r) => r.id === selectedResumeId);
+      const targetCvData = chosenRow?.cv_data || (selectedResumeId === '__draft__' ? cvData : null);
+
+      if (!targetCvData || !hasMeaningfulCV(targetCvData)) {
+        setHelperWarning(EMPTY_SEARCH_PROMPT);
+        return;
+      }
+
+      setLoading(true);
+      setHasSearched(true);
+      try {
+        const res = await api.matchJobs({
+          mode: 'match',
+          cv_data: targetCvData,
+          location,
+          remote_only: remoteOnly,
+          employment_type: employmentType,
+        });
+        setJobs(res.jobs || []);
+        setInferredQuery(res.inferred_query || '');
+        setInferredSkills(res.inferred_skills || []);
+        setSourcesUsed(res.sources_used || []);
+        setSourceFilter('all');
+      } catch (err) {
+        setError(err.message || 'Unable to match jobs with your saved CV.');
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+
+    // Upload Existing CV sub-mode
+    if (!uploadedFile) {
+      setHelperWarning(EMPTY_SEARCH_PROMPT);
+      return;
+    }
+
+    setLoading(true);
+    setHasSearched(true);
+    try {
+      const res = await api.matchJobsUpload(uploadedFile, {
+        location,
+        remote_only: remoteOnly,
+        employment_type: employmentType,
+      });
       setJobs(res.jobs || []);
       setInferredQuery(res.inferred_query || '');
       setInferredSkills(res.inferred_skills || []);
       setSourcesUsed(res.sources_used || []);
       setSourceFilter('all');
     } catch (err) {
-      setError(err.message || 'Unable to fetch live jobs right now.');
+      setError(err.message || 'Unable to extract skills and match jobs from uploaded CV.');
     } finally {
       setLoading(false);
     }
   };
 
+  // Only auto-search if the user navigated here via the global search bar (?q=...)
   useEffect(() => {
     const urlQ = searchParams.get('q');
     if (urlQ && urlQ.trim()) {
-      setMode('custom');
+      setMode('role');
       setQuery(urlQ.trim());
-      runSearch({ overrideMode: 'custom', overrideQuery: urlQ.trim() });
+      runSearch({ overrideMode: 'role', overrideQuery: urlQ.trim() });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
@@ -116,6 +210,13 @@ export default function JobsPage() {
   const handleSubmit = (e) => {
     e.preventDefault();
     runSearch();
+  };
+
+  const handleChipClick = (chip) => {
+    setMode('role');
+    setQuery(chip);
+    setHelperWarning('');
+    runSearch({ overrideMode: 'role', overrideQuery: chip });
   };
 
   const linkedinCount = useMemo(() => jobs.filter((j) => j.is_linkedin).length, [jobs]);
@@ -127,6 +228,8 @@ export default function JobsPage() {
     return jobs;
   }, [jobs, sourceFilter]);
 
+  const draftHasContent = hasMeaningfulCV(cvData);
+
   return (
     <div className="space-y-6">
       <div>
@@ -134,7 +237,7 @@ export default function JobsPage() {
           Live LinkedIn &amp; Multi-Platform Job Finder
         </h1>
         <p className="text-sm text-slate-400 mt-0.5">
-          Real-time LinkedIn postings, Google Jobs &amp; JSearch opportunities with direct Apply links and AI CV Match %.
+          Search explicitly by target role/field or match against a saved or uploaded CV — zero random defaults.
         </p>
       </div>
 
@@ -142,31 +245,40 @@ export default function JobsPage() {
         onSubmit={handleSubmit}
         className="rounded-2xl bg-slate-900/70 backdrop-blur-xl border border-white/10 p-5 space-y-4"
       >
+        {/* Two Clear Mode Tabs */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="inline-flex p-1 rounded-xl bg-[#060913] border border-white/10">
             <button
               type="button"
-              onClick={() => setMode('match')}
+              onClick={() => {
+                setMode('role');
+                setHelperWarning('');
+                setError('');
+              }}
               className={`px-4 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all ${
-                mode === 'match'
-                  ? 'bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 shadow-sm'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              Match My CV
-            </button>
-            <button
-              type="button"
-              onClick={() => setMode('custom')}
-              className={`px-4 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all ${
-                mode === 'custom'
+                mode === 'role'
                   ? 'bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 shadow-sm'
                   : 'text-slate-400 hover:text-white'
               }`}
             >
               <Search className="w-3.5 h-3.5" />
-              Custom Search
+              Search by Role / Field
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMode('cv');
+                setHelperWarning('');
+                setError('');
+              }}
+              className={`px-4 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all ${
+                mode === 'cv'
+                  ? 'bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 shadow-sm'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              Match by CV
             </button>
           </div>
 
@@ -178,31 +290,151 @@ export default function JobsPage() {
           )}
         </div>
 
+        {/* MODE A: Search by Role / Field */}
+        {mode === 'role' && (
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-semibold text-slate-400">Quick fields:</span>
+              {QUICK_FIELD_CHIPS.map((chip) => (
+                <button
+                  key={chip}
+                  type="button"
+                  onClick={() => handleChipClick(chip)}
+                  className={`px-3 py-1 rounded-full text-[11px] font-semibold border transition-all ${
+                    query.trim().toLowerCase() === chip.toLowerCase()
+                      ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-300'
+                      : 'bg-[#060913] border-white/10 text-slate-300 hover:border-emerald-400/40 hover:text-white'
+                  }`}
+                >
+                  {chip}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* MODE B: Match by CV (Two Clear Sub-Options) */}
+        {mode === 'cv' && (
+          <div className="rounded-xl bg-[#060913]/80 border border-white/10 p-4 space-y-3">
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setCvSubMode('saved');
+                  setHelperWarning('');
+                }}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all ${
+                  cvSubMode === 'saved'
+                    ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300'
+                    : 'bg-white/[0.03] border-white/10 text-slate-400 hover:text-white'
+                }`}
+              >
+                <FileText className="w-3.5 h-3.5" />
+                1. Use My Saved CV
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setCvSubMode('upload');
+                  setHelperWarning('');
+                }}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all ${
+                  cvSubMode === 'upload'
+                    ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300'
+                    : 'bg-white/[0.03] border-white/10 text-slate-400 hover:text-white'
+                }`}
+              >
+                <Upload className="w-3.5 h-3.5" />
+                2. Upload Existing CV (PDF / DOCX)
+              </button>
+            </div>
+
+            {cvSubMode === 'saved' ? (
+              <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                {resumes.length > 0 || draftHasContent ? (
+                  <select
+                    value={selectedResumeId || (draftHasContent ? '__draft__' : '')}
+                    onChange={(e) => {
+                      setSelectedResumeId(e.target.value);
+                      setHelperWarning('');
+                    }}
+                    className="flex-1 px-3.5 py-2.5 rounded-xl border border-white/10 bg-[#111827] text-xs font-medium text-white focus:outline-none focus:border-emerald-500"
+                  >
+                    {resumes.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.title} {r.cv_data?.personalInfo?.jobTitle ? `— ${r.cv_data.personalInfo.jobTitle}` : ''}
+                      </option>
+                    ))}
+                    {draftHasContent && (
+                      <option value="__draft__">
+                        Current Builder Draft ({cvData.personalInfo?.jobTitle || cvData.personalInfo?.fullName || 'Unsaved'})
+                      </option>
+                    )}
+                  </select>
+                ) : (
+                  <div className="flex-1 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-white/15 px-3.5 py-2.5 text-xs text-slate-400">
+                    <span>No saved CV found in your workspace yet.</span>
+                    <button
+                      type="button"
+                      onClick={() => navigate('/builder')}
+                      className="text-emerald-400 hover:text-emerald-300 font-semibold"
+                    >
+                      Build a CV or upload a PDF/DOCX →
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <label className="flex flex-col sm:flex-row items-center justify-between gap-3 border border-dashed border-white/20 hover:border-emerald-400/60 rounded-xl px-4 py-3 cursor-pointer bg-white/[0.02] hover:bg-emerald-500/5 transition-all">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-lg bg-emerald-500/15 border border-emerald-400/25 flex items-center justify-center text-emerald-300 shrink-0">
+                    <Upload className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <div className="text-xs font-semibold text-white">
+                      {uploadedFile ? uploadedFile.name : 'Choose a PDF or DOCX resume file'}
+                    </div>
+                    <div className="text-[11px] text-slate-400">
+                      Skills and target role are extracted automatically via backend AI
+                    </div>
+                  </div>
+                </div>
+                <span className="px-3 py-1.5 rounded-lg bg-white/[0.06] border border-white/10 text-[11px] font-semibold text-slate-200 shrink-0">
+                  {uploadedFile ? 'Change File' : 'Browse File'}
+                </span>
+                <input
+                  type="file"
+                  accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                  className="hidden"
+                  onChange={(e) => {
+                    setUploadedFile(e.target.files?.[0] || null);
+                    setHelperWarning('');
+                  }}
+                />
+              </label>
+            )}
+          </div>
+        )}
+
+        {/* Shared Filters + Find Jobs Button */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
-          {mode === 'custom' ? (
+          {mode === 'role' && (
             <div className="lg:col-span-4 relative">
               <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Job title (e.g. Software Engineer, Product Designer)"
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  if (helperWarning) setHelperWarning('');
+                }}
+                placeholder="Enter role or field (e.g. Embedded Engineer)"
                 className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-white/10 bg-[#060913] text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-500"
               />
             </div>
-          ) : (
-            <div className="lg:col-span-4 rounded-xl bg-emerald-500/10 border border-emerald-400/25 px-3.5 py-2.5 flex items-center gap-2 text-xs text-emerald-200">
-              <Sparkles className="w-4 h-4 text-emerald-400 shrink-0" />
-              <span className="truncate">
-                Auto-matching from CV:{' '}
-                <strong className="text-white">
-                  {cvData.personalInfo?.jobTitle || cvData.personalInfo?.fullName || 'Active CV'}
-                </strong>
-              </span>
-            </div>
           )}
 
-          <div className="lg:col-span-3 relative">
+          <div className={`${mode === 'role' ? 'lg:col-span-3' : 'lg:col-span-5'} relative`}>
             <MapPin className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
@@ -213,7 +445,7 @@ export default function JobsPage() {
             />
           </div>
 
-          <div className="lg:col-span-2">
+          <div className={`${mode === 'role' ? 'lg:col-span-2' : 'lg:col-span-3'}`}>
             <select
               value={employmentType}
               onChange={(e) => setEmploymentType(e.target.value)}
@@ -227,7 +459,7 @@ export default function JobsPage() {
             </select>
           </div>
 
-          <label className="lg:col-span-1 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border border-white/10 bg-[#060913] text-xs font-medium text-slate-300 cursor-pointer hover:bg-white/[0.06]">
+          <label className={`${mode === 'role' ? 'lg:col-span-1' : 'lg:col-span-2'} flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border border-white/10 bg-[#060913] text-xs font-medium text-slate-300 cursor-pointer hover:bg-white/[0.06]`}>
             <input
               type="checkbox"
               checked={remoteOnly}
@@ -243,51 +475,61 @@ export default function JobsPage() {
             className="lg:col-span-2 py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 text-xs font-bold shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-1.5 transition-all disabled:opacity-60"
           >
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Briefcase className="w-4 h-4" />}
-            {mode === 'match' ? 'Find & Rank' : 'Search Jobs'}
+            Find Jobs
           </button>
         </div>
 
-        {/* Source Filter Tabs + Inferred Query */}
-        <div className="pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            {[
-              { id: 'all', label: `All Sources (${jobs.length})` },
-              { id: 'linkedin', label: `LinkedIn Only (${linkedinCount})` },
-              { id: 'other', label: `Other Portals (${otherCount})` },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setSourceFilter(tab.id)}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-all ${
-                  sourceFilter === tab.id
-                    ? tab.id === 'linkedin'
-                      ? 'bg-[#0A66C2] text-white border-[#0A66C2]'
-                      : 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40'
-                    : 'bg-white/[0.04] text-slate-400 border-white/10 hover:text-white'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
+        {/* Inline Helper Alert when clicking Find Jobs without field/CV */}
+        {helperWarning && (
+          <div className="rounded-xl bg-amber-500/10 border border-amber-400/30 px-4 py-3 flex items-start gap-2.5 text-xs text-amber-200">
+            <Info className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+            <span>{helperWarning}</span>
           </div>
+        )}
 
-          {inferredQuery && (
-            <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-400">
-              <span>
-                Query: <strong className="text-white">{inferredQuery}</strong>
-              </span>
-              {inferredSkills.map((sk, idx) => (
-                <span
-                  key={idx}
-                  className="px-2 py-0.5 rounded-full bg-white/[0.06] border border-white/10 text-slate-300 text-[10.5px]"
+        {/* Source Filter Tabs + Inferred Query */}
+        {(jobs.length > 0 || inferredQuery) && (
+          <div className="pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              {[
+                { id: 'all', label: `All Sources (${jobs.length})` },
+                { id: 'linkedin', label: `LinkedIn Only (${linkedinCount})` },
+                { id: 'other', label: `Other Portals (${otherCount})` },
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setSourceFilter(tab.id)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-all ${
+                    sourceFilter === tab.id
+                      ? tab.id === 'linkedin'
+                        ? 'bg-[#0A66C2] text-white border-[#0A66C2]'
+                        : 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40'
+                      : 'bg-white/[0.04] text-slate-400 border-white/10 hover:text-white'
+                  }`}
                 >
-                  {sk}
-                </span>
+                  {tab.label}
+                </button>
               ))}
             </div>
-          )}
-        </div>
+
+            {inferredQuery && (
+              <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-400">
+                <span>
+                  Query: <strong className="text-white">{inferredQuery}</strong>
+                </span>
+                {inferredSkills.map((sk, idx) => (
+                  <span
+                    key={idx}
+                    className="px-2 py-0.5 rounded-full bg-white/[0.06] border border-white/10 text-slate-300 text-[10.5px]"
+                  >
+                    {sk}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </form>
 
       {error && (
@@ -433,12 +675,12 @@ export default function JobsPage() {
             <Briefcase className="w-6 h-6" />
           </div>
           <h3 className="font-display text-base font-bold text-white">
-            {hasSearched ? 'No jobs matched this filter' : 'Ready to search LinkedIn & global job boards'}
+            {hasSearched ? 'No jobs matched this filter' : 'Choose a Search Mode Above to Find Live Jobs'}
           </h3>
           <p className="text-xs text-slate-400 mt-1 max-w-md mx-auto">
             {hasSearched
-              ? 'Try switching to "All Sources" or broadening your search terms.'
-              : 'Use "Match My CV" to automatically discover & rank live openings tailored to your resume, or run a Custom Search.'}
+              ? 'Try switching to "All Sources" or adjusting your search query.'
+              : 'Enter a role or click a quick field chip in "Search by Role / Field", or switch to "Match by CV" to use your saved or uploaded resume.'}
           </p>
         </div>
       )}

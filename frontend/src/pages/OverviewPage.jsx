@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -10,9 +10,9 @@ import {
   Sparkles,
   ExternalLink,
   Loader2,
-  RefreshCw,
   CheckCircle2,
   Camera,
+  Search,
 } from 'lucide-react';
 import { api } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
@@ -35,26 +35,29 @@ export default function OverviewPage() {
   const firstName =
     (user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Pilot').split(' ')[0];
 
+  const [quickRole, setQuickRole] = useState(targetRole || cvData.personalInfo?.jobTitle || '');
   const [liveJobs, setLiveJobs] = useState([]);
   const [jobsLoading, setJobsLoading] = useState(false);
+  const [jobPromptError, setJobPromptError] = useState('');
 
-  const loadDashboardJobs = async () => {
+  const handleDashboardJobFetch = async (e) => {
+    if (e) e.preventDefault();
+    setJobPromptError('');
+    const q = quickRole.trim();
+    if (!q) {
+      setJobPromptError('Enter a target role/field or use Match by CV in Live Job Finder.');
+      return;
+    }
     setJobsLoading(true);
     try {
-      const q = targetRole || cvData.personalInfo?.jobTitle || 'Software Engineer';
       const res = await api.searchJobsGet({ query: q, mode: 'custom' });
       setLiveJobs((res.jobs || []).slice(0, 4));
-    } catch {
-      // keep empty cleanly if rate limited
+    } catch (err) {
+      setJobPromptError(err.message || 'Could not fetch live jobs.');
     } finally {
       setJobsLoading(false);
     }
   };
-
-  useEffect(() => {
-    loadDashboardJobs();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   const atsScore = latestAtsResult?.overall_score ?? 96;
   const isRealAts = Boolean(latestAtsResult);
@@ -122,7 +125,6 @@ export default function OverviewPage() {
 
       {/* Bento Grid Row 1: ATS Readiness Score + Live Job Matches */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* ATS Readiness Score Card */}
         <div className="lg:col-span-5 rounded-3xl bg-slate-900/70 backdrop-blur-xl border border-white/10 p-6 flex flex-col justify-between">
           <div className="flex items-center justify-between mb-4">
             <div>
@@ -192,41 +194,56 @@ export default function OverviewPage() {
           </div>
         </div>
 
-        {/* Live Job Matches (LinkedIn & More) Widget */}
-        <div className="lg:col-span-7 rounded-3xl bg-slate-900/70 backdrop-blur-xl border border-white/10 p-6 flex flex-col justify-between">
-          <div className="flex items-center justify-between mb-4">
+        {/* Live Job Matches (Explicit Search — No Random Auto-Fetch) */}
+        <div className="lg:col-span-7 rounded-3xl bg-slate-900/70 backdrop-blur-xl border border-white/10 p-6 flex flex-col justify-between gap-4">
+          <div className="flex items-center justify-between">
             <div>
               <h2 className="font-display text-base font-bold text-white">
                 Live Job Matches (LinkedIn &amp; More)
               </h2>
               <p className="text-xs text-slate-400">
-                Real-time opportunities matched to your profile
+                Enter your target role below or open Live Job Finder to match by CV
               </p>
             </div>
-            <div className="flex items-center gap-2">
-              <button
-                onClick={loadDashboardJobs}
-                disabled={jobsLoading}
-                className="p-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.1] border border-white/10 text-slate-300"
-                title="Refresh live jobs"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${jobsLoading ? 'animate-spin' : ''}`} />
-              </button>
-              <button
-                onClick={() => navigate('/jobs')}
-                className="text-xs font-semibold text-emerald-400 hover:text-emerald-300 flex items-center gap-1"
-              >
-                See All <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
+            <button
+              onClick={() => navigate('/jobs')}
+              className="text-xs font-semibold text-emerald-400 hover:text-emerald-300 flex items-center gap-1 shrink-0"
+            >
+              Open Job Finder <ArrowRight className="w-3.5 h-3.5" />
+            </button>
           </div>
 
-          {jobsLoading ? (
-            <div className="flex items-center justify-center py-12 text-xs text-slate-400 gap-2">
-              <Loader2 className="w-4 h-4 animate-spin text-emerald-400" />
-              Fetching live LinkedIn &amp; job board posts...
+          <form onSubmit={handleDashboardJobFetch} className="flex flex-wrap gap-2">
+            <div className="relative flex-1 min-w-[200px]">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={quickRole}
+                onChange={(e) => {
+                  setQuickRole(e.target.value);
+                  setJobPromptError('');
+                }}
+                placeholder="Target role (e.g. Embedded Engineer, AI Engineer)"
+                className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#060913] border border-white/10 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-500"
+              />
             </div>
-          ) : liveJobs.length > 0 ? (
+            <button
+              type="submit"
+              disabled={jobsLoading}
+              className="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 text-xs font-bold flex items-center gap-1.5 disabled:opacity-60"
+            >
+              {jobsLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Briefcase className="w-3.5 h-3.5" />}
+              Find Jobs
+            </button>
+          </form>
+
+          {jobPromptError && (
+            <div className="text-xs text-amber-300 bg-amber-500/10 border border-amber-400/25 rounded-xl px-3 py-2">
+              {jobPromptError}
+            </div>
+          )}
+
+          {liveJobs.length > 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {liveJobs.map((job) => (
                 <div
@@ -273,8 +290,12 @@ export default function OverviewPage() {
               ))}
             </div>
           ) : (
-            <div className="text-center py-8 text-xs text-slate-400">
-              Click <strong className="text-white">See All</strong> to search LinkedIn &amp; global job boards live.
+            <div className="rounded-2xl bg-[#060913]/60 border border-dashed border-white/10 p-6 text-center text-xs text-slate-400 my-auto">
+              Enter your target role above and click <strong className="text-white">Find Jobs</strong>, or use{' '}
+              <button onClick={() => navigate('/jobs')} className="text-emerald-400 font-semibold hover:underline">
+                Match by CV
+              </button>{' '}
+              in the Job Finder.
             </div>
           )}
         </div>

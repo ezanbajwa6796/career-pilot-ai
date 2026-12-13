@@ -53,8 +53,8 @@ export function createEmptyCV(userEmail = '', userName = '') {
     skills: [
       {
         id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + 3),
-        category: 'Core Skills',
-        items: [], // Can contain strings OR { name, level: 1..5 }
+        category: 'Core Competencies',
+        items: [],
       },
     ],
     languages: [
@@ -72,6 +72,7 @@ export function createEmptyCV(userEmail = '', userName = '') {
         year: '',
       },
     ],
+    highlights: [],
   };
 }
 
