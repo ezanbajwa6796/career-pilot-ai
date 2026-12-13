@@ -132,10 +132,10 @@ export default function AnalyzerPage() {
         </p>
       </div>
 
-      {/* Top Row: Upload/Select Card (xl:col-span-5) + ATS Score & Section Breakdown (xl:col-span-7) */}
-      <div className="w-full grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
+      {/* Top Row: Upload/Select Card (lg:col-span-5) + ATS Score & Section Breakdown (lg:col-span-7) */}
+      <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         {/* Input Panel */}
-        <div className="xl:col-span-5 w-full rounded-2xl bg-[#111827]/75 backdrop-blur-xl border border-white/10 p-5 flex flex-col justify-between gap-4">
+        <div className="lg:col-span-5 w-full rounded-2xl bg-[#111827]/75 backdrop-blur-xl border border-white/10 p-5 flex flex-col justify-between gap-4">
           <div className="space-y-4">
             <div className="inline-flex p-1 rounded-xl bg-[#090D16] border border-white/10 w-full">
               <button
@@ -249,8 +249,8 @@ export default function AnalyzerPage() {
           </button>
         </div>
 
-        {/* Top Right Summary + Breakdown (xl:col-span-7) */}
-        <div className="xl:col-span-7 w-full flex flex-col gap-6">
+        {/* Top Right Summary + Breakdown (lg:col-span-7) */}
+        <div className="lg:col-span-7 w-full flex flex-col gap-6">
           {loading ? (
             <div className="flex-1 rounded-2xl bg-[#111827]/75 border border-white/10 p-8 space-y-5 animate-pulse">
               <div className="h-6 bg-white/10 rounded w-1/3" />
@@ -318,7 +318,7 @@ export default function AnalyzerPage() {
                 <Target className="w-6 h-6" />
               </div>
               <h3 className="font-display text-base font-bold text-white">No ATS Audit Run Yet</h3>
-              <p className="text-xs text-slate-400 mt-1 max-w-md mx-auto">
+              <p className="text-xs text-slate-400 mt-1">
                 Select your saved CV or upload a PDF on the left to get an instant score breakdown, keyword audit, and concrete rewrites.
               </p>
             </div>
@@ -393,7 +393,7 @@ export default function AnalyzerPage() {
               <Wrench className="w-4 h-4 text-cyan-400" />
               Actionable Fixes &amp; One-Click Suggestions
             </h3>
-            <div className="w-full grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+            <div className="w-full grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
               {(result.actionable_fixes || []).map((fix, idx) => (
                 <div
                   key={idx}

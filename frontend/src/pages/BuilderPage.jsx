@@ -40,8 +40,8 @@ function ResponsiveA4Stage({ template, cvData }) {
     const A4_WIDTH_PX = 794; // 210mm at 96dpi
     const updateDimensions = () => {
       if (stageRef.current) {
-        const available = stageRef.current.clientWidth - 20;
-        const nextScale = Math.min(1.05, Math.max(0.35, available / A4_WIDTH_PX));
+        const available = stageRef.current.clientWidth - 16;
+        const nextScale = Math.min(1.15, Math.max(0.4, available / A4_WIDTH_PX));
         setScale(nextScale);
       }
       if (a4Ref.current) {
@@ -63,7 +63,7 @@ function ResponsiveA4Stage({ template, cvData }) {
   return (
     <div
       ref={stageRef}
-      className="w-full max-h-[calc(100vh-13rem)] overflow-y-auto overflow-x-hidden rounded-2xl bg-slate-950/75 border border-white/10 p-2.5 sm:p-4 flex justify-center items-start print-only-container"
+      className="w-full max-h-[calc(100vh-13rem)] overflow-y-auto overflow-x-hidden rounded-2xl bg-slate-950/75 border border-white/10 p-2 sm:p-3 flex justify-center items-start print-only-container"
     >
       <div
         className="relative print-only-container"
@@ -525,11 +525,11 @@ export default function BuilderPage() {
       )}
 
       {/* Split Workspace: Full-Width 5/7 Side-by-Side Split */}
-      <div className="w-full grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
-        {/* LEFT: Accordion Editor Form (md:col-span-5 / lg:col-span-5) */}
+      <div className="w-full grid grid-cols-1 md:grid-cols-12 lg:grid-cols-12 gap-5 items-start">
+        {/* LEFT: Accordion Editor Form (lg:col-span-5) */}
         <div className="no-print md:col-span-5 lg:col-span-5 w-full space-y-3">
           {/* 50-Template Gallery Trigger Card */}
-          <div className="rounded-2xl bg-gradient-to-br from-[#0F2420] via-[#111827] to-[#0D1F28] border border-emerald-500/30 p-4 space-y-2">
+          <div className="w-full rounded-2xl bg-gradient-to-br from-[#0F2420] via-[#111827] to-[#0D1F28] border border-emerald-500/30 p-4 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <div>
                 <div className="flex items-center gap-2 text-xs font-bold text-emerald-400 uppercase tracking-wider">
@@ -566,7 +566,7 @@ export default function BuilderPage() {
             return (
               <div
                 key={id}
-                className="rounded-2xl bg-[#111827]/75 backdrop-blur-xl border border-white/10 overflow-hidden"
+                className="w-full rounded-2xl bg-[#111827]/75 backdrop-blur-xl border border-white/10 overflow-hidden"
               >
                 <button
                   type="button"
