@@ -172,7 +172,7 @@ async def _fetch_jsearch_jobs(
 ) -> List[Dict[str, Any]]:
     api_key = (os.getenv("RAPIDAPI_KEY") or settings.RAPIDAPI_KEY or "").strip()
     if not api_key:
-        raise RuntimeError("RAPIDAPI_KEY is missing in backend/.env")
+        return []
 
     clean_loc = location.strip()
     full_query = f"{query.strip()} in {clean_loc}".strip() if clean_loc and clean_loc.lower() != "remote" else query.strip()
@@ -205,7 +205,9 @@ async def _fetch_jsearch_jobs(
 
     async with httpx.AsyncClient(timeout=8.0) as client:
         resp = await client.get("https://jsearch.p.rapidapi.com/search", params=params, headers=headers)
-        resp.raise_for_status()
+        if resp.status_code in (401, 403, 404, 429) or resp.status_code >= 400:
+            logger.info("JSearch skipped (HTTP %s); using active job providers.", resp.status_code)
+            return []
         payload = resp.json()
 
     results: List[Dict[str, Any]] = []
@@ -365,13 +367,115 @@ async def _fetch_serpapi_jobs(
     return results
 
 
+async def _fetch_public_fallback_jobs(
+    query: str,
+    location: str = "",
+    remote_only: bool = False,
+) -> List[Dict[str, Any]]:
+    """Free public live job feeds (Remotive + Arbeitnow) used only when primary APIs yield sparse results."""
+    clean_query = " ".join(query.strip().split())
+    if not clean_query:
+        return []
+    tokens = [t.lower() for t in re.findall(r"[a-zA-Z0-9+#]{2,}", clean_query)]
+    results: List[Dict[str, Any]] = []
+
+    async with httpx.AsyncClient(timeout=10.0) as client:
+        try:
+            rem_resp = await client.get(
+                "https://remotive.com/api/remote-jobs",
+                params={"search": clean_query, "limit": 10},
+            )
+            if rem_resp.status_code == 200:
+                for item in (rem_resp.json().get("jobs") or [])[:10]:
+                    title = item.get("title") or "Untitled Role"
+                    company = item.get("company_name") or "Remote Employer"
+                    url = item.get("url") or "#"
+                    cand_loc = item.get("candidate_required_location") or "Remote"
+                    if location and not remote_only and location.lower() not in cand_loc.lower() and "worldwide" not in cand_loc.lower():
+                        continue
+                    desc = re.sub(r"<[^>]+>", " ", item.get("description") or "").strip()
+                    desc = " ".join(desc.split())
+                    results.append(
+                        {
+                            "id": f"rem-{item.get('id') or _make_job_id(title, company, url)}",
+                            "title": title,
+                            "company": company,
+                            "company_logo": item.get("company_logo"),
+                            "location": cand_loc,
+                            "is_remote": True,
+                            "employment_type": (item.get("job_type") or "Full-time").replace("_", "-").title(),
+                            "salary": item.get("salary") or None,
+                            "posted_at": (item.get("publication_date") or "Recent")[:10],
+                            "platform": "Remotive",
+                            "source": "Remotive",
+                            "is_linkedin": False,
+                            "post_url": url,
+                            "apply_url": url,
+                            "description_snippet": (desc[:240] + "...") if len(desc) > 240 else desc,
+                            "match_score": None,
+                            "match_reason": None,
+                            "provider": "remotive",
+                        }
+                    )
+        except Exception as exc:
+            logger.info("Remotive fallback skipped: %s", _format_exc(exc))
+
+        if len(results) < 5:
+            try:
+                arb_resp = await client.get("https://www.arbeitnow.com/api/job-board-api")
+                if arb_resp.status_code == 200:
+                    for item in arb_resp.json().get("data") or []:
+                        title = item.get("title") or ""
+                        tags = " ".join(item.get("tags") or [])
+                        haystack = f"{title} {tags}".lower()
+                        if tokens and not any(tok in haystack for tok in tokens):
+                            continue
+                        if remote_only and not item.get("remote"):
+                            continue
+                        loc_str = item.get("location") or ("Remote" if item.get("remote") else "Europe")
+                        if location and not remote_only and location.lower() not in loc_str.lower():
+                            continue
+                        url = item.get("url") or "#"
+                        company = item.get("company_name") or "Employer"
+                        desc = re.sub(r"<[^>]+>", " ", item.get("description") or "").strip()
+                        desc = " ".join(desc.split())
+                        results.append(
+                            {
+                                "id": f"arb-{item.get('slug') or _make_job_id(title, company, url)}",
+                                "title": title,
+                                "company": company,
+                                "company_logo": None,
+                                "location": loc_str,
+                                "is_remote": bool(item.get("remote")),
+                                "employment_type": ", ".join(item.get("job_types") or []) or "Full-time",
+                                "salary": None,
+                                "posted_at": "Recent",
+                                "platform": "Arbeitnow",
+                                "source": "Arbeitnow",
+                                "is_linkedin": False,
+                                "post_url": url,
+                                "apply_url": url,
+                                "description_snippet": (desc[:240] + "...") if len(desc) > 240 else desc,
+                                "match_score": None,
+                                "match_reason": None,
+                                "provider": "arbeitnow",
+                            }
+                        )
+                        if len(results) >= 12:
+                            break
+            except Exception as exc:
+                logger.info("Arbeitnow fallback skipped: %s", _format_exc(exc))
+
+    return results
+
+
 async def search_live_jobs(
     query: str,
     location: str = "",
     remote_only: bool = False,
     employment_type: str = "",
 ) -> Tuple[List[Dict[str, Any]], List[str]]:
-    """Fetch live LinkedIn & multi-platform jobs via SerpApi (LinkedIn + Google Jobs) and RapidAPI JSearch."""
+    """Fetch live LinkedIn & multi-platform jobs via SerpApi (LinkedIn + Google Jobs), JSearch, and public feeds."""
     sources_used: List[str] = []
     errors: List[str] = []
 
@@ -379,16 +483,14 @@ async def search_live_jobs(
         try:
             return await _fetch_serpapi_linkedin_jobs(query, location, remote_only)
         except Exception as exc:
-            logger.warning("SerpApi LinkedIn search error: %s", _format_exc(exc))
+            logger.info("SerpApi LinkedIn search skipped: %s", _format_exc(exc))
             return []
 
     async def _run_jsearch() -> List[Dict[str, Any]]:
         try:
             return await _fetch_jsearch_jobs(query, location, remote_only, employment_type)
         except Exception as exc:
-            msg = _format_exc(exc)
-            logger.warning("JSearch unavailable (%s); falling back to SerpApi.", msg)
-            errors.append(f"JSearch: {msg}")
+            logger.info("JSearch skipped (%s); using active job providers.", _format_exc(exc))
             return []
 
     async def _run_serpapi() -> List[Dict[str, Any]]:
@@ -396,7 +498,7 @@ async def search_live_jobs(
             return await _fetch_serpapi_jobs(query, location, remote_only)
         except Exception as exc:
             msg = _format_exc(exc)
-            logger.error("SerpApi Google Jobs failed (%s)", msg)
+            logger.warning("SerpApi Google Jobs skipped (%s)", msg)
             errors.append(f"SerpApi: {msg}")
             return []
 
@@ -414,6 +516,12 @@ async def search_live_jobs(
     if jsearch_res:
         sources_used.append("JSearch")
         combined.extend(jsearch_res)
+
+    if len(combined) < 3:
+        fallback_res = await _fetch_public_fallback_jobs(query, location, remote_only)
+        if fallback_res:
+            sources_used.append("Public Job Feeds")
+            combined.extend(fallback_res)
 
     # Deduplicate by post_url or normalized (title, company)
     seen_urls = set()

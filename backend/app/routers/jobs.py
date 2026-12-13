@@ -33,7 +33,7 @@ async def get_jobs(
     if not inferred_query:
         raise HTTPException(
             status_code=400,
-            detail="Please select or enter your target field/role, or upload/select your CV to find matching jobs.",
+            detail="Please select your field/role or upload/select your CV to find matching jobs.",
         )
 
     try:
@@ -72,18 +72,20 @@ async def match_jobs_with_cv(payload: JobMatchRequest):
         if not cv_text or len(cv_text) < 20:
             raise HTTPException(
                 status_code=400,
-                detail="Please select or enter your target field/role, or upload/select your CV to find matching jobs.",
+                detail="Please select your field/role or upload/select your CV to find matching jobs.",
             )
         intent = await extract_job_search_intent(cv_text)
-        raw_role = str(intent.get("search_query") or intent.get("primary_role") or inferred_query or "Software Engineer").strip()
-        inferred_query = " ".join(raw_role.split()[:3]) or "Software Engineer"
         if intent.get("top_skills"):
             inferred_skills = [str(s) for s in intent["top_skills"]][:6]
+        raw_role = str(intent.get("search_query") or intent.get("primary_role") or inferred_query or "").strip()
+        inferred_query = " ".join(raw_role.split()[:3])
+        if not inferred_query and inferred_skills:
+            inferred_query = " ".join(inferred_skills[:2])
 
     if not inferred_query:
         raise HTTPException(
             status_code=400,
-            detail="Please select or enter your target field/role, or upload/select your CV to find matching jobs.",
+            detail="Please select your field/role or upload/select your CV to find matching jobs.",
         )
 
     try:
@@ -118,9 +120,16 @@ async def match_jobs_with_uploaded_cv(
     cv_text = extract_resume_text(file.filename or "", contents)
 
     intent = await extract_job_search_intent(cv_text)
-    raw_role = str(intent.get("search_query") or intent.get("primary_role") or "Software Engineer").strip()
-    inferred_query = " ".join(raw_role.split()[:3]) or "Software Engineer"
     inferred_skills = [str(s) for s in (intent.get("top_skills") or [])][:6]
+    raw_role = str(intent.get("search_query") or intent.get("primary_role") or "").strip()
+    inferred_query = " ".join(raw_role.split()[:3])
+    if not inferred_query and inferred_skills:
+        inferred_query = " ".join(inferred_skills[:2])
+    if not inferred_query:
+        raise HTTPException(
+            status_code=400,
+            detail="Please select your field/role or upload/select your CV to find matching jobs.",
+        )
 
     try:
         jobs, sources_used = await search_live_jobs(

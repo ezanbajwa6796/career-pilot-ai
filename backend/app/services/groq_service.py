@@ -353,7 +353,9 @@ Return ONLY valid JSON:
     try:
         return _safe_json_loads(raw)
     except Exception:
-        return {"primary_role": "Software Engineer", "search_query": "Software Engineer", "top_skills": []}
+        role_match = re.search(r"(?:Target Role|Job Title|Role|Title)\s*[:\-]\s*([^\n,|]{2,45})", cv_text, flags=re.IGNORECASE)
+        extracted_role = " ".join(role_match.group(1).strip().split()[:3]) if role_match else ""
+        return {"primary_role": extracted_role, "search_query": extracted_role, "top_skills": []}
 
 
 async def score_jobs_against_cv(cv_text: str, jobs: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
