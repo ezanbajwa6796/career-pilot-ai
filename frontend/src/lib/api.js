@@ -120,6 +120,18 @@ export const api = {
       headers: authHeaders,
       body: formData,
     });
+
+    if (res.status === 404 && (file?.name || '').toLowerCase().endsWith('.txt')) {
+      const cvText = (await file.text()).trim();
+      return this.matchJobs({
+        mode: 'match',
+        cv_text: cvText,
+        location,
+        remote_only: Boolean(remote_only),
+        employment_type,
+      });
+    }
+
     return handleResponse(res);
   },
 

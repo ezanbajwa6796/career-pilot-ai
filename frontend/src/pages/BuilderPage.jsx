@@ -41,8 +41,8 @@ function ResponsiveA4Stage({ template, cvData }) {
     const A4_WIDTH_PX = 794; // 210mm at 96dpi
     const updateDimensions = () => {
       if (stageRef.current) {
-        const available = stageRef.current.clientWidth - 16;
-        const nextScale = Math.min(1.15, Math.max(0.4, available / A4_WIDTH_PX));
+        const available = Math.max(240, stageRef.current.clientWidth - 32);
+        const nextScale = Math.min(1.15, Math.max(0.35, available / A4_WIDTH_PX));
         setScale(nextScale);
       }
       if (a4Ref.current) {
@@ -417,7 +417,7 @@ export default function BuilderPage() {
   };
 
   const inputClass =
-    'w-full px-3 py-2 rounded-xl border border-white/10 bg-[#090D16] text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-500 transition-colors';
+    'w-full min-w-0 px-3 py-2 rounded-xl border border-white/10 bg-[#090D16] text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-500 transition-colors';
 
   return (
     <div className="w-full max-w-none space-y-5">
@@ -526,11 +526,11 @@ export default function BuilderPage() {
       {/* Split Workspace: Full-Width 5/7 Side-by-Side Split */}
       <div className="w-full grid grid-cols-1 md:grid-cols-12 lg:grid-cols-12 gap-5 items-start">
         {/* LEFT: Accordion Editor Form (lg:col-span-5) */}
-        <div className="no-print md:col-span-5 lg:col-span-5 w-full space-y-3">
+        <div className="no-print md:col-span-5 lg:col-span-5 w-full min-w-0 space-y-3">
           {/* 50-Template Gallery Trigger Card */}
-          <div className="w-full rounded-2xl bg-gradient-to-br from-[#0F2420] via-[#111827] to-[#0D1F28] border border-emerald-500/30 p-4 space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <div>
+          <div className="w-full min-w-0 rounded-2xl bg-gradient-to-br from-[#0F2420] via-[#111827] to-[#0D1F28] border border-emerald-500/30 p-4 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
+              <div className="min-w-0">
                 <div className="flex items-center gap-2 text-xs font-bold text-emerald-400 uppercase tracking-wider">
                   <LayoutTemplate className="w-4 h-4" />
                   Active Design ({CV_TEMPLATES.length} Templates)
@@ -565,7 +565,7 @@ export default function BuilderPage() {
             return (
               <div
                 key={id}
-                className="w-full rounded-2xl bg-[#111827]/75 backdrop-blur-xl border border-white/10 overflow-hidden"
+                className="w-full min-w-0 rounded-2xl bg-[#111827]/75 backdrop-blur-xl border border-white/10 overflow-x-clip"
               >
                 <button
                   type="button"
@@ -648,8 +648,8 @@ export default function BuilderPage() {
                             ['nationality', 'Nationality (Optional)', 'American'],
                             ['drivingLicense', 'Driving License (Optional)', 'Class B'],
                           ].map(([field, lbl, ph]) => (
-                            <div key={field}>
-                              <label className="block text-[11px] font-semibold text-slate-400 mb-1">
+                            <div key={field} className="min-w-0">
+                              <label className="block text-[11px] font-semibold text-slate-400 mb-1 truncate">
                                 {lbl}
                               </label>
                               <input
@@ -1285,7 +1285,7 @@ export default function BuilderPage() {
         </div>
 
         {/* RIGHT: Live A4 Preview + ATS Checklist (md:col-span-7 / lg:col-span-7, Sticky) */}
-        <div className="md:col-span-7 lg:col-span-7 w-full md:sticky md:top-20 space-y-3 print-only-container">
+        <div className="md:col-span-7 lg:col-span-7 w-full min-w-0 md:sticky md:top-20 space-y-3 print-only-container">
           <ResumeCompletenessBar cvData={cvData} />
           <ResponsiveA4Stage template={selectedTemplate} cvData={cvData} />
         </div>

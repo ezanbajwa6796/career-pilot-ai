@@ -474,21 +474,21 @@ function EditorialSplitTemplate({ cvData, tpl }) {
   return (
     <div className={`min-h-[295mm] p-9 text-slate-900 ${getFontClass(tpl.font)} text-[11pt] leading-[1.45] flex flex-col justify-start space-y-5`}>
       <div className="grid grid-cols-12 gap-6 items-start">
-        <div className="col-span-4 flex justify-center pt-1">
+        <div className="col-span-4 min-w-0 flex justify-center pt-1">
           <ProfileAvatar p={p} tpl={tpl} size="xl" ring />
         </div>
-        <div className="col-span-8">
-          <h1 className="text-[22pt] font-extrabold tracking-tight leading-[1.12]" style={{ color: tpl.palette.primary }}>
+        <div className="col-span-8 min-w-0 break-words">
+          <h1 className="text-[22pt] font-extrabold tracking-tight leading-[1.12] break-words" style={{ color: tpl.palette.primary }}>
             {p.fullName || 'Your Full Name'}
           </h1>
-          {p.jobTitle && <div className="text-[12.5pt] font-bold text-slate-900 mt-1">{p.jobTitle}</div>}
-          <div className="mt-2 space-y-0.5 text-[10.5pt] text-slate-600">
+          {p.jobTitle && <div className="text-[12.5pt] font-bold text-slate-900 mt-1 break-words">{p.jobTitle}</div>}
+          <div className="mt-2 space-y-0.5 text-[10.5pt] text-slate-600 break-words">
             {p.location && <div>{p.location}</div>}
             <div className="flex flex-wrap gap-x-3">
               {p.phone && <span>{p.phone}</span>}
-              {p.email && <span className="underline">{p.email}</span>}
+              {p.email && <span className="underline break-all">{p.email}</span>}
             </div>
-            {p.linkedin && <div className="underline">{p.linkedin}</div>}
+            {p.linkedin && <div className="underline break-all">{p.linkedin}</div>}
           </div>
           <EditorialDivider tpl={tpl} />
         </div>
@@ -496,7 +496,7 @@ function EditorialSplitTemplate({ cvData, tpl }) {
 
       <div className="grid grid-cols-12 gap-7">
         {/* Left Sidebar */}
-        <div className="col-span-4 space-y-4">
+        <div className="col-span-4 min-w-0 space-y-4 break-words">
           {socialLinks.length > 0 && (
             <div>
               <h3 className="text-[13px] font-bold text-slate-900 flex items-center gap-1.5 mb-1">
@@ -576,7 +576,7 @@ function EditorialSplitTemplate({ cvData, tpl }) {
         </div>
 
         {/* Right Main Content */}
-        <div className="col-span-8 flex flex-col justify-start space-y-4">
+        <div className="col-span-8 min-w-0 flex flex-col justify-start space-y-4 break-words">
           {cvData.summary?.trim() && (
             <section>
               <h2 className="text-[13pt] font-bold text-slate-900 mb-1">Profile</h2>
@@ -632,17 +632,17 @@ function SidebarArchetype({ cvData, tpl, side = 'left' }) {
 
   const Rail = (
     <div
-      className="col-span-4 p-7 text-white flex flex-col justify-start space-y-5"
+      className="col-span-4 min-w-0 p-7 text-white flex flex-col justify-start space-y-5 break-words"
       style={{ backgroundColor: tpl.palette.dark }}
     >
-      <div className="flex flex-col items-start gap-3">
+      <div className="flex flex-col items-start gap-3 min-w-0">
         <ProfileAvatar p={p} tpl={tpl} size="md" onDark />
-        <div>
-          <h1 className="text-[22pt] font-extrabold tracking-tight leading-[1.12] text-white">
+        <div className="min-w-0 w-full">
+          <h1 className="text-[22pt] font-extrabold tracking-tight leading-[1.12] text-white break-words">
             {p.fullName || 'Your Full Name'}
           </h1>
           {p.jobTitle && (
-            <div className="text-[11.5pt] font-semibold mt-1" style={{ color: tpl.palette.accent }}>
+            <div className="text-[11.5pt] font-semibold mt-1 break-words" style={{ color: tpl.palette.accent }}>
               {p.jobTitle}
             </div>
           )}
@@ -705,7 +705,7 @@ function SidebarArchetype({ cvData, tpl, side = 'left' }) {
   );
 
   const Main = (
-    <div className="col-span-8 p-8 bg-white text-slate-800 flex flex-col justify-start space-y-4">
+    <div className="col-span-8 min-w-0 p-8 bg-white text-slate-800 flex flex-col justify-start space-y-4 break-words">
       {cvData.summary?.trim() && (
         <section>
           <h2
@@ -833,7 +833,7 @@ function HeroOrDiagonalTemplate({ cvData, tpl, diagonal = false }) {
         )}
 
         <div className="grid grid-cols-12 gap-7">
-          <div className="col-span-8 flex flex-col justify-start space-y-4">
+          <div className="col-span-8 min-w-0 flex flex-col justify-start space-y-4 break-words">
             {hasContent(cvData.experience, ['role', 'company', 'bullets']) && (
               <section>
                 <h2 className="text-[13pt] font-bold uppercase tracking-wider mb-2" style={{ color: tpl.palette.primary }}>
@@ -852,7 +852,7 @@ function HeroOrDiagonalTemplate({ cvData, tpl, diagonal = false }) {
             )}
           </div>
 
-          <div className="col-span-4 flex flex-col justify-start space-y-4">
+          <div className="col-span-4 min-w-0 flex flex-col justify-start space-y-4 break-words">
             <section>
               <h2 className="text-[13pt] font-bold uppercase tracking-wider mb-2" style={{ color: tpl.palette.primary }}>
                 Core Skills
@@ -925,8 +925,8 @@ function SwissGridTemplate({ cvData, tpl }) {
   return (
     <div className={`min-h-[295mm] p-9 text-slate-900 ${getFontClass(tpl.font)} text-[11pt] leading-[1.45] flex flex-col justify-start space-y-4`}>
       <div className="flex items-start justify-between gap-5 border-b-4 pb-4" style={{ borderColor: tpl.palette.border }}>
-        <div>
-          <h1 className="text-[22pt] font-extrabold tracking-tight uppercase leading-[1.12]">
+        <div className="min-w-0 flex-1 break-words">
+          <h1 className="text-[22pt] font-extrabold tracking-tight uppercase leading-[1.12] break-words">
             {p.fullName || 'Your Full Name'}
           </h1>
           {p.jobTitle && (
@@ -1175,7 +1175,7 @@ function BentoCardsTemplate({ cvData, tpl }) {
       )}
 
       <div className="grid grid-cols-12 gap-4">
-        <div className="col-span-8 space-y-4">
+        <div className="col-span-8 min-w-0 space-y-4 break-words">
           {hasContent(cvData.experience, ['role', 'company', 'bullets']) && (
             <div className="rounded-2xl bg-white border p-4 shadow-sm" style={{ borderColor: tpl.palette.border }}>
               <div className="text-[14px] font-bold uppercase tracking-wider mb-2.5" style={{ color: tpl.palette.primary }}>
@@ -1195,7 +1195,7 @@ function BentoCardsTemplate({ cvData, tpl }) {
           )}
         </div>
 
-        <div className="col-span-4 space-y-4">
+        <div className="col-span-4 min-w-0 space-y-4 break-words">
           <div className="rounded-2xl bg-white border p-4 shadow-sm" style={{ borderColor: tpl.palette.border }}>
             <div className="text-[13.5px] font-bold uppercase tracking-wider mb-2" style={{ color: tpl.palette.primary }}>
               Skills
@@ -1283,7 +1283,7 @@ function TimelineTrackTemplate({ cvData, tpl }) {
       )}
 
       <div className="grid grid-cols-12 gap-6 pt-3 border-t border-slate-200">
-        <div className="col-span-7 space-y-4">
+        <div className="col-span-7 min-w-0 space-y-4 break-words">
           {hasContent(cvData.projects, ['name', 'description', 'bullets']) && (
             <section>
               <h2 className="text-[14px] font-bold uppercase tracking-wider mb-1.5" style={{ color: tpl.palette.primary }}>
@@ -1310,7 +1310,7 @@ function TimelineTrackTemplate({ cvData, tpl }) {
             </section>
           )}
         </div>
-        <div className="col-span-5">
+        <div className="col-span-5 min-w-0 break-words">
           <section>
             <h2 className="text-[14px] font-bold uppercase tracking-wider mb-2" style={{ color: tpl.palette.primary }}>
               Technical Proficiency
@@ -1430,7 +1430,7 @@ export default function CVPreviewRenderer({
   return (
     <div
       id={id}
-      className="w-[210mm] min-h-[295mm] bg-white shadow-2xl border border-slate-200/80 rounded-sm overflow-hidden text-left"
+      className="w-[210mm] min-h-[295mm] bg-white shadow-2xl border border-slate-200/80 rounded-sm overflow-x-clip text-left"
     >
       {tpl.archetype === 'editorial-split' && <EditorialSplitTemplate cvData={safeData} tpl={tpl} />}
       {tpl.archetype === 'dark-left-sidebar' && <SidebarArchetype cvData={safeData} tpl={tpl} side="left" />}

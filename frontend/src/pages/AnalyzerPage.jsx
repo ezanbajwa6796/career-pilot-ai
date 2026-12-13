@@ -135,7 +135,7 @@ export default function AnalyzerPage() {
       {/* Top Row: Upload/Select Card (lg:col-span-5) + ATS Score & Section Breakdown (lg:col-span-7) */}
       <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         {/* Input Panel */}
-        <div className="lg:col-span-5 w-full rounded-2xl bg-[#111827]/75 backdrop-blur-xl border border-white/10 p-5 flex flex-col justify-between gap-4">
+        <div className="lg:col-span-5 w-full min-w-0 rounded-2xl bg-[#111827]/75 backdrop-blur-xl border border-white/10 p-5 flex flex-col justify-between gap-4">
           <div className="space-y-4">
             <div className="inline-flex p-1 rounded-xl bg-[#090D16] border border-white/10 w-full">
               <button
@@ -250,7 +250,7 @@ export default function AnalyzerPage() {
         </div>
 
         {/* Top Right Summary + Breakdown (lg:col-span-7) */}
-        <div className="lg:col-span-7 w-full flex flex-col gap-6">
+        <div className="lg:col-span-7 w-full min-w-0 flex flex-col gap-6">
           {loading ? (
             <div className="flex-1 rounded-2xl bg-[#111827]/75 border border-white/10 p-8 space-y-5 animate-pulse">
               <div className="h-6 bg-white/10 rounded w-1/3" />
@@ -264,9 +264,9 @@ export default function AnalyzerPage() {
           ) : result ? (
             <>
               {/* Executive Verdict + Gauge */}
-              <div className="w-full rounded-2xl bg-[#111827]/75 backdrop-blur-xl border border-white/10 p-6 flex flex-col sm:flex-row items-center gap-6">
+              <div className="w-full min-w-0 rounded-2xl bg-[#111827]/75 backdrop-blur-xl border border-white/10 p-6 flex flex-col sm:flex-row items-center gap-6">
                 <RadialScoreGauge score={result.overall_score} grade={result.grade} />
-                <div className="flex-1 text-center sm:text-left">
+                <div className="flex-1 min-w-0 text-center sm:text-left break-words">
                   <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-400 mb-1">
                     <Sparkles className="w-3.5 h-3.5" />
                     ATS Executive Verdict
@@ -397,7 +397,7 @@ export default function AnalyzerPage() {
               {(result.actionable_fixes || []).map((fix, idx) => (
                 <div
                   key={idx}
-                  className="rounded-xl border border-white/10 bg-[#090D16]/70 p-4 flex flex-col justify-between gap-3"
+                  className="min-w-0 rounded-xl border border-white/10 bg-[#090D16]/70 p-4 flex flex-col justify-between gap-3 break-words"
                 >
                   <div>
                     <span className="inline-block px-2 py-0.5 rounded-md bg-cyan-500/20 text-cyan-300 text-[10px] font-bold uppercase tracking-wider mb-2">
