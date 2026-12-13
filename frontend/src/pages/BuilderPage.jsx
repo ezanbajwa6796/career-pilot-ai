@@ -1,0 +1,1115 @@
+import { useState } from 'react';
+import {
+  Sparkles,
+  Save,
+  Printer,
+  Plus,
+  Trash2,
+  Copy,
+  FilePlus2,
+  ChevronDown,
+  ChevronUp,
+  Loader2,
+  CheckCircle2,
+  AlertCircle,
+  LayoutTemplate,
+  User,
+  Briefcase,
+  FolderGit2,
+  GraduationCap,
+  Wrench,
+  Award,
+  FileText,
+  Camera,
+  Grid,
+  Languages,
+} from 'lucide-react';
+import { api } from '../lib/api';
+import { normalizeSkillItem } from '../lib/defaultCV';
+import { useCareer } from '../context/CareerContext';
+import CVPreviewRenderer, { CV_TEMPLATES, getTemplateById } from '../components/cv/CVTemplates';
+import TemplateGalleryModal from '../components/cv/TemplateGalleryModal';
+
+const SECTIONS = [
+  { id: 'personal', label: 'Personal Info, Photo & Links', icon: User },
+  { id: 'summary', label: 'Professional Summary', icon: FileText },
+  { id: 'experience', label: 'Work Experience', icon: Briefcase },
+  { id: 'projects', label: 'Projects', icon: FolderGit2 },
+  { id: 'education', label: 'Education', icon: GraduationCap },
+  { id: 'skills', label: 'Skills & Proficiency Meters', icon: Wrench },
+  { id: 'languages', label: 'Languages', icon: Languages },
+  { id: 'certifications', label: 'Certifications', icon: Award },
+];
+
+export default function BuilderPage() {
+  const {
+    resumes,
+    activeResumeId,
+    resumeTitle,
+    setResumeTitle,
+    selectedTemplate,
+    setSelectedTemplate,
+    cvData,
+    setCvData,
+    saveResumeToCloud,
+    duplicateResumeInCloud,
+    createNewBlankResume,
+    selectResume,
+    deleteResume,
+  } = useCareer();
+
+  const [openSection, setOpenSection] = useState('personal');
+  const [galleryOpen, setGalleryOpen] = useState(false);
+  const [enhancingKey, setEnhancingKey] = useState(null);
+  const [aiAlternatives, setAiAlternatives] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [statusMsg, setStatusMsg] = useState(null);
+  const [skillInputMap, setSkillInputMap] = useState({});
+  const [skillLevelMap, setSkillLevelMap] = useState({});
+
+  const activeTplObj = getTemplateById(selectedTemplate);
+
+  const showStatus = (type, text) => {
+    setStatusMsg({ type, text });
+    setTimeout(() => setStatusMsg(null), 4000);
+  };
+
+  const updatePersonal = (field, value) => {
+    setCvData((prev) => ({
+      ...prev,
+      personalInfo: { ...(prev.personalInfo || {}), [field]: value },
+    }));
+  };
+
+  const handlePhotoUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      showStatus('error', 'Please upload a valid PNG, JPG, or WebP image.');
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      showStatus('error', 'Profile photo must be smaller than 2MB.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      updatePersonal('photoUrl', String(reader.result || ''));
+      showStatus('success', 'Profile photo updated!');
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      await saveResumeToCloud();
+      showStatus('success', 'CV saved to Supabase cloud.');
+    } catch (err) {
+      showStatus('error', err.message || 'Failed to save CV.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDuplicate = async () => {
+    setSaving(true);
+    try {
+      await duplicateResumeInCloud();
+      showStatus('success', 'CV duplicated in cloud.');
+    } catch (err) {
+      showStatus('error', err.message || 'Failed to duplicate CV.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDeleteCurrent = async () => {
+    if (!activeResumeId) return;
+    setSaving(true);
+    try {
+      await deleteResume(activeResumeId);
+      showStatus('success', 'CV deleted.');
+    } catch (err) {
+      showStatus('error', err.message || 'Failed to delete CV.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleEnhance = async ({ key, text, sectionType, role, company, onApply }) => {
+    if (!text || text.trim().length < 5) {
+      showStatus('error', 'Write at least a few words first so AI has context to enhance.');
+      return;
+    }
+    setEnhancingKey(key);
+    setAiAlternatives(null);
+    try {
+      const res = await api.enhanceCVText({
+        text: text.trim(),
+        section_type: sectionType,
+        role: role || undefined,
+        company: company || undefined,
+        target_role: cvData.personalInfo?.jobTitle || undefined,
+      });
+      onApply(res.enhanced_text);
+      if (res.alternatives?.length) {
+        setAiAlternatives({ key, options: res.alternatives, onApply });
+      }
+      showStatus('success', 'Enhanced with Groq AI!');
+    } catch (err) {
+      showStatus('error', err.message || 'AI enhancement failed.');
+    } finally {
+      setEnhancingKey(null);
+    }
+  };
+
+  const addArrayItem = (sectionKey, itemTemplate) => {
+    setCvData((prev) => ({
+      ...prev,
+      [sectionKey]: [...(prev[sectionKey] || []), { id: String(Date.now() + Math.random()), ...itemTemplate }],
+    }));
+  };
+
+  const removeArrayItem = (sectionKey, idx) => {
+    setCvData((prev) => ({
+      ...prev,
+      [sectionKey]: (prev[sectionKey] || []).filter((_, i) => i !== idx),
+    }));
+  };
+
+  const updateArrayItem = (sectionKey, idx, field, value) => {
+    setCvData((prev) => ({
+      ...prev,
+      [sectionKey]: (prev[sectionKey] || []).map((item, i) =>
+        i === idx ? { ...item, [field]: value } : item
+      ),
+    }));
+  };
+
+  const addBullet = (sectionKey, itemIdx) => {
+    setCvData((prev) => ({
+      ...prev,
+      [sectionKey]: prev[sectionKey].map((item, i) =>
+        i === itemIdx ? { ...item, bullets: [...(item.bullets || []), ''] } : item
+      ),
+    }));
+  };
+
+  const updateBullet = (sectionKey, itemIdx, bulletIdx, val) => {
+    setCvData((prev) => ({
+      ...prev,
+      [sectionKey]: prev[sectionKey].map((item, i) =>
+        i === itemIdx
+          ? { ...item, bullets: item.bullets.map((b, bi) => (bi === bulletIdx ? val : b)) }
+          : item
+      ),
+    }));
+  };
+
+  const removeBullet = (sectionKey, itemIdx, bulletIdx) => {
+    setCvData((prev) => ({
+      ...prev,
+      [sectionKey]: prev[sectionKey].map((item, i) =>
+        i === itemIdx
+          ? { ...item, bullets: item.bullets.filter((_, bi) => bi !== bulletIdx) }
+          : item
+      ),
+    }));
+  };
+
+  const addSkillTag = (groupIdx) => {
+    const raw = (skillInputMap[groupIdx] || '').trim();
+    if (!raw) return;
+    const lvl = Number(skillLevelMap[groupIdx] || 4);
+    const newTags = raw
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .map((name) => ({ name, level: lvl }));
+
+    setCvData((prev) => ({
+      ...prev,
+      skills: prev.skills.map((g, i) =>
+        i === groupIdx ? { ...g, items: [...(g.items || []), ...newTags] } : g
+      ),
+    }));
+    setSkillInputMap((prev) => ({ ...prev, [groupIdx]: '' }));
+  };
+
+  const updateSkillLevel = (groupIdx, tagIdx, level) => {
+    setCvData((prev) => ({
+      ...prev,
+      skills: prev.skills.map((g, i) =>
+        i === groupIdx
+          ? {
+              ...g,
+              items: g.items.map((item, ti) => {
+                if (ti !== tagIdx) return item;
+                const norm = normalizeSkillItem(item);
+                return { name: norm.name, level };
+              }),
+            }
+          : g
+      ),
+    }));
+  };
+
+  const removeSkillTag = (groupIdx, tagIdx) => {
+    setCvData((prev) => ({
+      ...prev,
+      skills: prev.skills.map((g, i) =>
+        i === groupIdx ? { ...g, items: g.items.filter((_, ti) => ti !== tagIdx) } : g
+      ),
+    }));
+  };
+
+  const inputClass =
+    'w-full px-3 py-2 rounded-xl border border-white/10 bg-[#090D16] text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-500 transition-colors';
+
+  return (
+    <div className="space-y-5">
+      {/* Top Action Toolbar */}
+      <div className="no-print rounded-2xl bg-[#111827]/80 backdrop-blur-xl border border-white/10 p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <input
+            type="text"
+            value={resumeTitle}
+            onChange={(e) => setResumeTitle(e.target.value)}
+            placeholder="CV Title..."
+            className="text-sm font-semibold text-white px-3.5 py-2 rounded-xl border border-white/10 bg-[#090D16] focus:outline-none focus:border-emerald-500 w-52"
+          />
+
+          {resumes.length > 0 && (
+            <select
+              value={activeResumeId || ''}
+              onChange={(e) => {
+                const found = resumes.find((r) => r.id === e.target.value);
+                if (found) selectResume(found);
+              }}
+              className="text-xs font-medium text-slate-200 px-3 py-2 rounded-xl border border-white/10 bg-[#090D16] focus:outline-none"
+            >
+              <option value="" disabled>
+                Load Saved CV ({resumes.length})
+              </option>
+              {resumes.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.title} {r.ats_score ? `(ATS ${r.ats_score})` : ''}
+                </option>
+              ))}
+            </select>
+          )}
+
+          <button
+            onClick={createNewBlankResume}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-white/10 bg-white/[0.04] hover:bg-white/[0.08] text-xs font-semibold text-slate-200"
+          >
+            <FilePlus2 className="w-3.5 h-3.5" />
+            New
+          </button>
+          {activeResumeId && (
+            <>
+              <button
+                onClick={handleDuplicate}
+                disabled={saving}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-white/10 bg-white/[0.04] hover:bg-white/[0.08] text-xs font-semibold text-slate-200"
+              >
+                <Copy className="w-3.5 h-3.5" />
+                Duplicate
+              </button>
+              <button
+                onClick={handleDeleteCurrent}
+                disabled={saving}
+                className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl border border-rose-500/30 bg-rose-500/10 text-xs font-semibold text-rose-300 hover:bg-rose-500/20"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            </>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            onClick={handleSave}
+            disabled={saving}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] border border-white/10 text-white text-xs font-semibold transition-colors disabled:opacity-60"
+          >
+            {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+            Save to Cloud
+          </button>
+          <button
+            onClick={() => window.print()}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 text-xs font-bold shadow-lg shadow-emerald-500/20 transition-all"
+          >
+            <Printer className="w-3.5 h-3.5" />
+            Download PDF
+          </button>
+        </div>
+      </div>
+
+      {statusMsg && (
+        <div
+          className={`no-print rounded-xl px-4 py-2.5 text-xs font-medium flex items-center gap-2 border ${
+            statusMsg.type === 'error'
+              ? 'bg-rose-500/10 text-rose-300 border-rose-500/30'
+              : 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
+          }`}
+        >
+          {statusMsg.type === 'error' ? (
+            <AlertCircle className="w-4 h-4 shrink-0" />
+          ) : (
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+          )}
+          {statusMsg.text}
+        </div>
+      )}
+
+      {/* Split Workspace */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+        {/* LEFT: Accordion Editor Form */}
+        <div className="no-print xl:col-span-5 space-y-3">
+          {/* 50-Template Gallery Trigger Card */}
+          <div className="rounded-2xl bg-gradient-to-br from-[#0F2420] via-[#111827] to-[#0D1F28] border border-emerald-500/30 p-4 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <div className="flex items-center gap-2 text-xs font-bold text-emerald-400 uppercase tracking-wider">
+                  <LayoutTemplate className="w-4 h-4" />
+                  Active Design ({CV_TEMPLATES.length} Templates)
+                </div>
+                <div className="text-sm font-bold text-white mt-0.5 flex flex-wrap items-center gap-2">
+                  {activeTplObj.name}
+                  <span className="px-2 py-0.5 rounded-full bg-white/10 text-[10px] font-medium text-slate-300">
+                    {activeTplObj.category}
+                  </span>
+                  {activeTplObj.hasPhoto && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 text-[10px] font-semibold text-emerald-300">
+                      <Camera className="w-2.5 h-2.5" /> Photo
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setGalleryOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 text-xs font-bold shadow-lg shadow-emerald-500/20 transition-all shrink-0"
+              >
+                <Grid className="w-3.5 h-3.5" />
+                Browse 50 Templates
+              </button>
+            </div>
+          </div>
+
+          {/* Accordion Sections */}
+          {SECTIONS.map(({ id, label, icon: Icon }) => {
+            const isOpen = openSection === id;
+            return (
+              <div
+                key={id}
+                className="rounded-2xl bg-[#111827]/75 backdrop-blur-xl border border-white/10 overflow-hidden"
+              >
+                <button
+                  type="button"
+                  onClick={() => setOpenSection(isOpen ? '' : id)}
+                  className="w-full px-5 py-3.5 flex items-center justify-between text-left hover:bg-white/[0.03] transition-colors"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-7 h-7 rounded-lg bg-emerald-500/15 border border-emerald-400/25 text-emerald-300 flex items-center justify-center">
+                      <Icon className="w-3.5 h-3.5" />
+                    </div>
+                    <span className="text-sm font-bold text-white">{label}</span>
+                  </div>
+                  {isOpen ? (
+                    <ChevronUp className="w-4 h-4 text-slate-400" />
+                  ) : (
+                    <ChevronDown className="w-4 h-4 text-slate-400" />
+                  )}
+                </button>
+
+                {isOpen && (
+                  <div className="px-5 pb-5 pt-3 border-t border-white/10 space-y-4">
+                    {/* 1. PERSONAL INFO + PHOTO + OPTIONAL FIELDS */}
+                    {id === 'personal' && (
+                      <div className="space-y-4">
+                        <div className="rounded-xl bg-[#090D16] border border-white/10 p-3 flex items-center gap-4">
+                          {cvData.personalInfo?.photoUrl ? (
+                            <img
+                              src={cvData.personalInfo.photoUrl}
+                              alt="CV Profile"
+                              className="w-14 h-14 rounded-full object-cover border-2 border-emerald-400 shrink-0"
+                            />
+                          ) : (
+                            <div className="w-14 h-14 rounded-full bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-emerald-300 shrink-0">
+                              <Camera className="w-5 h-5" />
+                            </div>
+                          )}
+                          <div className="flex-1 min-w-0">
+                            <div className="text-xs font-semibold text-white">
+                              Profile Photo (Optional)
+                            </div>
+                            <p className="text-[11px] text-slate-400 mt-0.5">
+                              Shown on 32 photo-enabled templates (with initials fallback).
+                            </p>
+                            <div className="mt-2 flex items-center gap-2">
+                              <label className="cursor-pointer px-3 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[11px] font-bold transition-colors">
+                                Upload Photo
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  className="hidden"
+                                  onChange={handlePhotoUpload}
+                                />
+                              </label>
+                              {cvData.personalInfo?.photoUrl && (
+                                <button
+                                  type="button"
+                                  onClick={() => updatePersonal('photoUrl', '')}
+                                  className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-rose-500/20 text-[11px] text-slate-300 hover:text-rose-300"
+                                >
+                                  Remove
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          {[
+                            ['fullName', 'Full Name', 'Chioma Okafor'],
+                            ['jobTitle', 'Job Title', 'Creative & Product Director'],
+                            ['email', 'Email', 'you@company.com'],
+                            ['phone', 'Phone', '+1 (555) 234-5678'],
+                            ['location', 'Address / City', 'San Francisco, CA'],
+                            ['linkedin', 'LinkedIn', 'linkedin.com/in/username'],
+                            ['github', 'GitHub', 'github.com/username'],
+                            ['website', 'Portfolio Website', 'yourportfolio.dev'],
+                            ['behance', 'Behance / Dribbble', 'behance.net/username'],
+                            ['dateOfBirth', 'Date of Birth (Optional)', '28/02/1995'],
+                            ['placeOfBirth', 'Place of Birth (Optional)', 'Austin, TX'],
+                            ['nationality', 'Nationality (Optional)', 'American'],
+                            ['drivingLicense', 'Driving License (Optional)', 'Class B'],
+                          ].map(([field, lbl, ph]) => (
+                            <div key={field}>
+                              <label className="block text-[11px] font-semibold text-slate-400 mb-1">
+                                {lbl}
+                              </label>
+                              <input
+                                type="text"
+                                value={cvData.personalInfo?.[field] || ''}
+                                onChange={(e) => updatePersonal(field, e.target.value)}
+                                placeholder={ph}
+                                className={inputClass}
+                              />
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* 2. SUMMARY */}
+                    {id === 'summary' && (
+                      <div className="space-y-2.5">
+                        <div className="flex items-center justify-between">
+                          <label className="text-[11px] font-semibold text-slate-400">
+                            Executive Summary
+                          </label>
+                          <button
+                            type="button"
+                            disabled={enhancingKey === 'summary'}
+                            onClick={() =>
+                              handleEnhance({
+                                key: 'summary',
+                                text: cvData.summary,
+                                sectionType: 'summary',
+                                onApply: (val) => setCvData((p) => ({ ...p, summary: val })),
+                              })
+                            }
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 text-emerald-300 text-xs font-semibold transition-colors disabled:opacity-50"
+                          >
+                            {enhancingKey === 'summary' ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <Sparkles className="w-3.5 h-3.5" />
+                            )}
+                            Enhance with AI
+                          </button>
+                        </div>
+                        <textarea
+                          rows={5}
+                          value={cvData.summary || ''}
+                          onChange={(e) => setCvData((p) => ({ ...p, summary: e.target.value }))}
+                          placeholder="Write a brief draft of your background — then click Enhance with AI..."
+                          className={inputClass}
+                        />
+                        {aiAlternatives?.key === 'summary' && (
+                          <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/25 p-3 space-y-2">
+                            <div className="text-[11px] font-bold text-emerald-300">
+                              AI Alternative Variations (click to swap):
+                            </div>
+                            {aiAlternatives.options.map((opt, oi) => (
+                              <button
+                                key={oi}
+                                type="button"
+                                onClick={() => aiAlternatives.onApply(opt)}
+                                className="block w-full text-left text-[11px] text-slate-200 bg-[#090D16] hover:bg-emerald-500/20 p-2 rounded-lg border border-white/10 transition-colors"
+                              >
+                                {opt}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* 3. WORK EXPERIENCE */}
+                    {id === 'experience' && (
+                      <div className="space-y-4">
+                        {(cvData.experience || []).map((exp, idx) => (
+                          <div
+                            key={exp.id || idx}
+                            className="rounded-xl border border-white/10 bg-[#090D16]/70 p-3.5 space-y-3"
+                          >
+                            <div className="flex items-center justify-between">
+                              <span className="text-xs font-bold text-slate-200">Role #{idx + 1}</span>
+                              <button
+                                type="button"
+                                onClick={() => removeArrayItem('experience', idx)}
+                                className="text-rose-400 hover:text-rose-300 p-1"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                            <div className="grid grid-cols-2 gap-2.5">
+                              <input
+                                type="text"
+                                placeholder="Job Title"
+                                value={exp.role || ''}
+                                onChange={(e) => updateArrayItem('experience', idx, 'role', e.target.value)}
+                                className={inputClass}
+                              />
+                              <input
+                                type="text"
+                                placeholder="Company"
+                                value={exp.company || ''}
+                                onChange={(e) => updateArrayItem('experience', idx, 'company', e.target.value)}
+                                className={inputClass}
+                              />
+                              <input
+                                type="text"
+                                placeholder="City / Remote"
+                                value={exp.location || ''}
+                                onChange={(e) => updateArrayItem('experience', idx, 'location', e.target.value)}
+                                className={inputClass}
+                              />
+                              <input
+                                type="text"
+                                placeholder="Start (e.g. Jan 2023)"
+                                value={exp.startDate || ''}
+                                onChange={(e) => updateArrayItem('experience', idx, 'startDate', e.target.value)}
+                                className={inputClass}
+                              />
+                              <input
+                                type="text"
+                                placeholder="End (e.g. Present)"
+                                value={exp.current ? 'Present' : exp.endDate || ''}
+                                disabled={exp.current}
+                                onChange={(e) => updateArrayItem('experience', idx, 'endDate', e.target.value)}
+                                className={`${inputClass} disabled:opacity-50 col-span-2`}
+                              />
+                            </div>
+                            <label className="inline-flex items-center gap-2 text-xs text-slate-300">
+                              <input
+                                type="checkbox"
+                                checked={!!exp.current}
+                                onChange={(e) => updateArrayItem('experience', idx, 'current', e.target.checked)}
+                                className="rounded border-white/20 bg-white/5 text-emerald-500"
+                              />
+                              I currently work here
+                            </label>
+
+                            <div className="space-y-2">
+                              <div className="text-[11px] font-semibold text-slate-400">
+                                Impact Bullet Points
+                              </div>
+                              {(exp.bullets || []).map((bullet, bi) => {
+                                const bKey = `exp-${idx}-${bi}`;
+                                return (
+                                  <div key={bi} className="space-y-1.5">
+                                    <div className="flex gap-1.5 items-start">
+                                      <textarea
+                                        rows={2}
+                                        value={bullet}
+                                        onChange={(e) => updateBullet('experience', idx, bi, e.target.value)}
+                                        placeholder="Built REST APIs using FastAPI..."
+                                        className={inputClass}
+                                      />
+                                      <div className="flex flex-col gap-1">
+                                        <button
+                                          type="button"
+                                          title="Enhance bullet with AI"
+                                          disabled={enhancingKey === bKey}
+                                          onClick={() =>
+                                            handleEnhance({
+                                              key: bKey,
+                                              text: bullet,
+                                              sectionType: 'experience',
+                                              role: exp.role,
+                                              company: exp.company,
+                                              onApply: (val) => updateBullet('experience', idx, bi, val),
+                                            })
+                                          }
+                                          className="p-2 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300"
+                                        >
+                                          {enhancingKey === bKey ? (
+                                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                          ) : (
+                                            <Sparkles className="w-3.5 h-3.5" />
+                                          )}
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => removeBullet('experience', idx, bi)}
+                                          className="p-2 rounded-lg text-slate-400 hover:text-rose-400"
+                                        >
+                                          <Trash2 className="w-3.5 h-3.5" />
+                                        </button>
+                                      </div>
+                                    </div>
+                                    {aiAlternatives?.key === bKey && (
+                                      <div className="rounded-lg bg-emerald-500/10 border border-emerald-500/25 p-2 space-y-1">
+                                        {aiAlternatives.options.map((opt, oi) => (
+                                          <button
+                                            key={oi}
+                                            type="button"
+                                            onClick={() => aiAlternatives.onApply(opt)}
+                                            className="block w-full text-left text-[11px] text-slate-200 bg-[#090D16] hover:bg-emerald-500/20 p-1.5 rounded border border-white/10"
+                                          >
+                                            {opt}
+                                          </button>
+                                        ))}
+                                      </div>
+                                    )}
+                                  </div>
+                                );
+                              })}
+                              <button
+                                type="button"
+                                onClick={() => addBullet('experience', idx)}
+                                className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-400 hover:text-emerald-300"
+                              >
+                                <Plus className="w-3.5 h-3.5" />
+                                Add Bullet
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            addArrayItem('experience', {
+                              role: '',
+                              company: '',
+                              location: '',
+                              startDate: '',
+                              endDate: '',
+                              current: false,
+                              bullets: [''],
+                            })
+                          }
+                          className="w-full py-2.5 rounded-xl border border-dashed border-white/20 text-xs font-semibold text-slate-300 hover:border-emerald-400 hover:text-emerald-300 flex items-center justify-center gap-1.5"
+                        >
+                          <Plus className="w-4 h-4" />
+                          Add Work Experience
+                        </button>
+                      </div>
+                    )}
+
+                    {/* 4. PROJECTS */}
+                    {id === 'projects' && (
+                      <div className="space-y-3">
+                        {(cvData.projects || []).map((proj, idx) => (
+                          <div
+                            key={proj.id || idx}
+                            className="rounded-xl border border-white/10 bg-[#090D16]/70 p-3.5 space-y-2.5"
+                          >
+                            <div className="flex justify-between items-center">
+                              <span className="text-xs font-bold text-slate-200">Project #{idx + 1}</span>
+                              <button
+                                type="button"
+                                onClick={() => removeArrayItem('projects', idx)}
+                                className="text-rose-400 p-1"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                            <div className="grid grid-cols-2 gap-2">
+                              <input
+                                type="text"
+                                placeholder="Project Name"
+                                value={proj.name || ''}
+                                onChange={(e) => updateArrayItem('projects', idx, 'name', e.target.value)}
+                                className={inputClass}
+                              />
+                              <input
+                                type="text"
+                                placeholder="Tech Stack"
+                                value={proj.techStack || ''}
+                                onChange={(e) => updateArrayItem('projects', idx, 'techStack', e.target.value)}
+                                className={inputClass}
+                              />
+                            </div>
+                            <div className="flex gap-1.5 items-start">
+                              <textarea
+                                rows={2}
+                                placeholder="Project description & measurable outcome..."
+                                value={proj.description || ''}
+                                onChange={(e) => updateArrayItem('projects', idx, 'description', e.target.value)}
+                                className={inputClass}
+                              />
+                              <button
+                                type="button"
+                                title="Enhance with AI"
+                                disabled={enhancingKey === `proj-${idx}`}
+                                onClick={() =>
+                                  handleEnhance({
+                                    key: `proj-${idx}`,
+                                    text: proj.description,
+                                    sectionType: 'project',
+                                    role: proj.name,
+                                    onApply: (val) => updateArrayItem('projects', idx, 'description', val),
+                                  })
+                                }
+                                className="p-2 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300"
+                              >
+                                {enhancingKey === `proj-${idx}` ? (
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                ) : (
+                                  <Sparkles className="w-3.5 h-3.5" />
+                                )}
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            addArrayItem('projects', {
+                              name: '',
+                              techStack: '',
+                              link: '',
+                              description: '',
+                              bullets: [],
+                            })
+                          }
+                          className="w-full py-2.5 rounded-xl border border-dashed border-white/20 text-xs font-semibold text-slate-300 hover:border-emerald-400 hover:text-emerald-300 flex items-center justify-center gap-1.5"
+                        >
+                          <Plus className="w-4 h-4" />
+                          Add Project
+                        </button>
+                      </div>
+                    )}
+
+                    {/* 5. EDUCATION */}
+                    {id === 'education' && (
+                      <div className="space-y-3">
+                        {(cvData.education || []).map((edu, idx) => (
+                          <div
+                            key={edu.id || idx}
+                            className="rounded-xl border border-white/10 bg-[#090D16]/70 p-3.5 space-y-2.5"
+                          >
+                            <div className="flex justify-between items-center">
+                              <span className="text-xs font-bold text-slate-200">Education #{idx + 1}</span>
+                              <button
+                                type="button"
+                                onClick={() => removeArrayItem('education', idx)}
+                                className="text-rose-400 p-1"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                            <div className="grid grid-cols-2 gap-2">
+                              <input
+                                type="text"
+                                placeholder="Degree (e.g. B.S. Computer Science)"
+                                value={edu.degree || ''}
+                                onChange={(e) => updateArrayItem('education', idx, 'degree', e.target.value)}
+                                className={`${inputClass} col-span-2`}
+                              />
+                              <input
+                                type="text"
+                                placeholder="University / School"
+                                value={edu.school || ''}
+                                onChange={(e) => updateArrayItem('education', idx, 'school', e.target.value)}
+                                className={inputClass}
+                              />
+                              <input
+                                type="text"
+                                placeholder="Year (e.g. 2024)"
+                                value={edu.graduationYear || ''}
+                                onChange={(e) => updateArrayItem('education', idx, 'graduationYear', e.target.value)}
+                                className={inputClass}
+                              />
+                            </div>
+                          </div>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            addArrayItem('education', {
+                              degree: '',
+                              school: '',
+                              location: '',
+                              startDate: '',
+                              graduationYear: '',
+                              gpa: '',
+                            })
+                          }
+                          className="w-full py-2.5 rounded-xl border border-dashed border-white/20 text-xs font-semibold text-slate-300 hover:border-emerald-400 hover:text-emerald-300 flex items-center justify-center gap-1.5"
+                        >
+                          <Plus className="w-4 h-4" />
+                          Add Education
+                        </button>
+                      </div>
+                    )}
+
+                    {/* 6. SKILLS WITH LEVEL METERS */}
+                    {id === 'skills' && (
+                      <div className="space-y-3">
+                        {(cvData.skills || []).map((grp, idx) => (
+                          <div
+                            key={grp.id || idx}
+                            className="rounded-xl border border-white/10 bg-[#090D16]/70 p-3.5 space-y-3"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <input
+                                type="text"
+                                placeholder="Category (e.g. Core Skills)"
+                                value={grp.category || ''}
+                                onChange={(e) => updateArrayItem('skills', idx, 'category', e.target.value)}
+                                className={`${inputClass} font-semibold`}
+                              />
+                              <button
+                                type="button"
+                                onClick={() => removeArrayItem('skills', idx)}
+                                className="text-rose-400 p-1"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+
+                            <div className="space-y-1.5">
+                              {(grp.items || []).map((rawTag, ti) => {
+                                const { name, level } = normalizeSkillItem(rawTag);
+                                return (
+                                  <div
+                                    key={ti}
+                                    className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-white/[0.04] border border-white/10"
+                                  >
+                                    <span className="text-xs font-medium text-white truncate">{name}</span>
+                                    <div className="flex items-center gap-2 shrink-0">
+                                      <div className="flex gap-1">
+                                        {[1, 2, 3, 4, 5].map((lv) => (
+                                          <button
+                                            key={lv}
+                                            type="button"
+                                            title={`Proficiency ${lv}/5`}
+                                            onClick={() => updateSkillLevel(idx, ti, lv)}
+                                            className={`w-3.5 h-1.5 rounded-full transition-colors ${
+                                              lv <= level ? 'bg-emerald-400' : 'bg-white/15'
+                                            }`}
+                                          />
+                                        ))}
+                                      </div>
+                                      <button
+                                        type="button"
+                                        onClick={() => removeSkillTag(idx, ti)}
+                                        className="text-slate-400 hover:text-rose-400 text-sm leading-none"
+                                      >
+                                        &times;
+                                      </button>
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+
+                            <div className="flex gap-2 items-center">
+                              <input
+                                type="text"
+                                placeholder="Add skills (comma separated)"
+                                value={skillInputMap[idx] || ''}
+                                onChange={(e) =>
+                                  setSkillInputMap((prev) => ({ ...prev, [idx]: e.target.value }))
+                                }
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') {
+                                    e.preventDefault();
+                                    addSkillTag(idx);
+                                  }
+                                }}
+                                className={inputClass}
+                              />
+                              <select
+                                value={skillLevelMap[idx] || 4}
+                                onChange={(e) =>
+                                  setSkillLevelMap((prev) => ({ ...prev, [idx]: Number(e.target.value) }))
+                                }
+                                className="px-2 py-2 rounded-xl border border-white/10 bg-[#090D16] text-[11px] text-white"
+                              >
+                                <option value={5}>5/5</option>
+                                <option value={4}>4/5</option>
+                                <option value={3}>3/5</option>
+                                <option value={2}>2/5</option>
+                              </select>
+                              <button
+                                type="button"
+                                onClick={() => addSkillTag(idx)}
+                                className="px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold shrink-0"
+                              >
+                                Add
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            addArrayItem('skills', { category: 'Tools & Frameworks', items: [] })
+                          }
+                          className="w-full py-2.5 rounded-xl border border-dashed border-white/20 text-xs font-semibold text-slate-300 hover:border-emerald-400 hover:text-emerald-300 flex items-center justify-center gap-1.5"
+                        >
+                          <Plus className="w-4 h-4" />
+                          Add Skill Group
+                        </button>
+                      </div>
+                    )}
+
+                    {/* 7. LANGUAGES */}
+                    {id === 'languages' && (
+                      <div className="space-y-3">
+                        {(cvData.languages || []).map((lang, idx) => (
+                          <div
+                            key={lang.id || idx}
+                            className="grid grid-cols-12 gap-2 items-center rounded-xl border border-white/10 bg-[#090D16]/70 p-3"
+                          >
+                            <input
+                              type="text"
+                              placeholder="Language (e.g. English)"
+                              value={lang.name || ''}
+                              onChange={(e) => updateArrayItem('languages', idx, 'name', e.target.value)}
+                              className={`${inputClass} col-span-6`}
+                            />
+                            <input
+                              type="text"
+                              placeholder="Level (e.g. Native, Fluent)"
+                              value={lang.level || ''}
+                              onChange={(e) => updateArrayItem('languages', idx, 'level', e.target.value)}
+                              className={`${inputClass} col-span-5`}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => removeArrayItem('languages', idx)}
+                              className="col-span-1 text-rose-400 flex justify-center"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() => addArrayItem('languages', { name: '', level: 'Fluent' })}
+                          className="w-full py-2.5 rounded-xl border border-dashed border-white/20 text-xs font-semibold text-slate-300 hover:border-emerald-400 hover:text-emerald-300 flex items-center justify-center gap-1.5"
+                        >
+                          <Plus className="w-4 h-4" />
+                          Add Language
+                        </button>
+                      </div>
+                    )}
+
+                    {/* 8. CERTIFICATIONS */}
+                    {id === 'certifications' && (
+                      <div className="space-y-3">
+                        {(cvData.certifications || []).map((cert, idx) => (
+                          <div
+                            key={cert.id || idx}
+                            className="grid grid-cols-12 gap-2 items-center rounded-xl border border-white/10 bg-[#090D16]/70 p-3"
+                          >
+                            <input
+                              type="text"
+                              placeholder="Certification Name"
+                              value={cert.name || ''}
+                              onChange={(e) => updateArrayItem('certifications', idx, 'name', e.target.value)}
+                              className={`${inputClass} col-span-5`}
+                            />
+                            <input
+                              type="text"
+                              placeholder="Issuer"
+                              value={cert.issuer || ''}
+                              onChange={(e) => updateArrayItem('certifications', idx, 'issuer', e.target.value)}
+                              className={`${inputClass} col-span-4`}
+                            />
+                            <input
+                              type="text"
+                              placeholder="Year"
+                              value={cert.year || ''}
+                              onChange={(e) => updateArrayItem('certifications', idx, 'year', e.target.value)}
+                              className={`${inputClass} col-span-2`}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => removeArrayItem('certifications', idx)}
+                              className="col-span-1 text-rose-400 flex justify-center"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() => addArrayItem('certifications', { name: '', issuer: '', year: '' })}
+                          className="w-full py-2.5 rounded-xl border border-dashed border-white/20 text-xs font-semibold text-slate-300 hover:border-emerald-400 hover:text-emerald-300 flex items-center justify-center gap-1.5"
+                        >
+                          <Plus className="w-4 h-4" />
+                          Add Certification
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* RIGHT: Live A4 Preview */}
+        <div className="xl:col-span-7 print-only-container">
+          <div className="no-print flex items-center justify-between mb-3 px-1">
+            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+              Real-Time A4 Live Preview ({activeTplObj.name})
+            </span>
+            <span className="text-[11px] text-slate-500">
+              100% ATS-selectable vector text on PDF export
+            </span>
+          </div>
+          <div className="overflow-x-auto pb-6 flex justify-center print-only-container">
+            <div className="origin-top scale-[0.78] sm:scale-[0.88] xl:scale-[0.82] 2xl:scale-[0.94] print:scale-100">
+              <CVPreviewRenderer template={selectedTemplate} cvData={cvData} />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* 50-Template Visual Gallery Modal */}
+      <TemplateGalleryModal
+        open={galleryOpen}
+        onClose={() => setGalleryOpen(false)}
+        selectedTemplate={selectedTemplate}
+        onSelect={(id) => {
+          setSelectedTemplate(id);
+          const tpl = getTemplateById(id);
+          showStatus('success', `Applied "${tpl.name}" template.`);
+        }}
+      />
+    </div>
+  );
+}
