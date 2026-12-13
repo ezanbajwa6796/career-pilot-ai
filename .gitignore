@@ -1,4 +1,3 @@
-@"
 .env
 *.env
 **/.env
@@ -8,4 +7,4 @@ __pycache__/
 .venv/
 venv/
 dist/
-"@ | Out-File -FilePath .gitignore -Encoding utf8
+*.timestamp-*

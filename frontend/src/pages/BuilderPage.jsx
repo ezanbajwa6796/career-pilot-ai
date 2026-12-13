@@ -29,6 +29,7 @@ import { normalizeSkillItem } from '../lib/defaultCV';
 import { useCareer } from '../context/CareerContext';
 import CVPreviewRenderer, { CV_TEMPLATES, getTemplateById } from '../components/cv/CVTemplates';
 import TemplateGalleryModal from '../components/cv/TemplateGalleryModal';
+import { DEMO_CV_DATA } from '../components/cv/demoCV';
 
 function ResponsiveA4Stage({ template, cvData }) {
   const stageRef = useRef(null);
@@ -157,8 +158,6 @@ function ResumeCompletenessBar({ cvData }) {
     </div>
   );
 }
-
-import { DEMO_CV_DATA } from '../components/cv/demoCV';
 
 const SECTIONS = [
   { id: 'personal', label: 'Personal Info, Photo & Links', icon: User },

@@ -28,7 +28,7 @@ const QUICK_FIELD_CHIPS = [
 ];
 
 const EMPTY_SEARCH_PROMPT =
-  'Please select or enter your target field/role, or upload/select your CV to find matching jobs.';
+  'Please select your field/role or upload/select your CV to find matching jobs.';
 
 function hasMeaningfulCV(cvData) {
   if (!cvData) return false;
@@ -231,13 +231,13 @@ export default function JobsPage() {
   const draftHasContent = hasMeaningfulCV(cvData);
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-bold text-white">
+    <div className="w-full max-w-none space-y-6">
+      <div className="w-full min-w-0">
+        <h1 className="font-display text-2xl font-bold text-white break-words">
           Live LinkedIn &amp; Multi-Platform Job Finder
         </h1>
-        <p className="text-sm text-slate-400 mt-0.5">
-          Search explicitly by target role/field or match against a saved or uploaded CV — zero random defaults.
+        <p className="text-sm text-slate-400 mt-1 leading-relaxed break-words">
+          Search explicitly by target role or field, or match against a saved or uploaded CV — zero random defaults.
         </p>
       </div>
 
@@ -330,7 +330,7 @@ export default function JobsPage() {
                 }`}
               >
                 <FileText className="w-3.5 h-3.5" />
-                1. Use My Saved CV
+                Saved CV
               </button>
               <button
                 type="button"
@@ -345,7 +345,7 @@ export default function JobsPage() {
                 }`}
               >
                 <Upload className="w-3.5 h-3.5" />
-                2. Upload Existing CV (PDF / DOCX)
+                Upload CV (PDF / DOCX / TXT)
               </button>
             </div>
 
@@ -392,7 +392,7 @@ export default function JobsPage() {
                   </div>
                   <div>
                     <div className="text-xs font-semibold text-white">
-                      {uploadedFile ? uploadedFile.name : 'Choose a PDF or DOCX resume file'}
+                      {uploadedFile ? uploadedFile.name : 'Choose a PDF, DOC, DOCX, or TXT resume file'}
                     </div>
                     <div className="text-[11px] text-slate-400">
                       Skills and target role are extracted automatically via backend AI
@@ -404,7 +404,7 @@ export default function JobsPage() {
                 </span>
                 <input
                   type="file"
-                  accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                  accept=".pdf,.doc,.docx,.txt,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
                   className="hidden"
                   onChange={(e) => {
                     setUploadedFile(e.target.files?.[0] || null);

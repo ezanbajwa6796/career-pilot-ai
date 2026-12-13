@@ -39,8 +39,27 @@ def extract_resume_text(filename: str, file_bytes: bytes) -> str:
             text = "\n".join(paragraphs).strip()
         except Exception as exc:
             raise HTTPException(status_code=400, detail=f"Unable to parse DOCX file: {str(exc)}")
+    elif lower.endswith(".txt"):
+        try:
+            text = file_bytes.decode("utf-8", errors="ignore").strip()
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=f"Unable to read TXT file: {str(exc)}")
+    elif lower.endswith(".doc"):
+        import re
+
+        raw = file_bytes.decode("latin-1", errors="ignore")
+        chunks = re.findall(r"[A-Za-z0-9][A-Za-z0-9 ,.;:()/+@#&\-_]{3,}", raw)
+        text = " ".join(chunks).strip()
+        if len(text) < 30:
+            raise HTTPException(
+                status_code=400,
+                detail="Legacy binary .doc could not be parsed cleanly. Please save as .docx or .pdf and upload again.",
+            )
     else:
-        raise HTTPException(status_code=400, detail="Unsupported file format. Please upload a .pdf or .docx file.")
+        raise HTTPException(
+            status_code=400,
+            detail="Unsupported file format. Please upload a .pdf, .docx, .doc, or .txt file.",
+        )
 
     if len(text) < 30:
         raise HTTPException(
