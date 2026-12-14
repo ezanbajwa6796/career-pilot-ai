@@ -116,9 +116,9 @@ export default function RoadmapPage() {
   const matchedSkills = activeRoadmap?.matched_skills || activeRoadmap?.skills_have || [];
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
+    <div className="w-full max-w-none space-y-6">
+      <div className="w-full min-w-0 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="min-w-0">
           <h1 className="font-display text-2xl font-bold text-white">
             Skill Gap Analyzer &amp; Learning Roadmap
           </h1>

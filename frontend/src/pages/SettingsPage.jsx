@@ -41,8 +41,8 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="max-w-3xl space-y-6">
-      <div>
+    <div className="w-full max-w-none space-y-6">
+      <div className="w-full min-w-0">
         <h1 className="font-display text-2xl font-bold text-white flex items-center gap-2">
           <Settings className="w-6 h-6 text-emerald-400" />
           Workspace Settings

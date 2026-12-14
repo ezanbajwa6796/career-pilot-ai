@@ -106,9 +106,9 @@ export default function ChatPage() {
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 h-[calc(100vh-8.5rem)]">
+    <div className="w-full max-w-none grid grid-cols-1 lg:grid-cols-12 gap-6 h-[calc(100vh-8.5rem)]">
       {/* Main Chat Panel */}
-      <div className="lg:col-span-8 rounded-2xl bg-[#111827]/75 backdrop-blur-xl border border-white/10 flex flex-col overflow-hidden">
+      <div className="lg:col-span-8 min-w-0 rounded-2xl bg-[#111827]/75 backdrop-blur-xl border border-white/10 flex flex-col overflow-hidden">
         <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between bg-[#090D16]/60">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-cyan-500 text-slate-950 flex items-center justify-center shadow-lg shadow-emerald-500/20">

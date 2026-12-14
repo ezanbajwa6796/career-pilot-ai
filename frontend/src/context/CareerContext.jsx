@@ -12,6 +12,7 @@ export function CareerProvider({ children }) {
   const [activeResumeId, setActiveResumeId] = useState(null);
   const [resumeTitle, setResumeTitle] = useState('My Professional CV');
   const [selectedTemplate, setSelectedTemplate] = useState('editorial-emerald-brush');
+  const [customTemplateConfig, setCustomTemplateConfig] = useState(null);
   const [cvData, setCvData] = useState(() => createEmptyCV());
 
   const [latestAtsResult, setLatestAtsResult] = useState(null);
@@ -52,6 +53,9 @@ export function CareerProvider({ children }) {
         setSelectedTemplate(primary.template || 'classic');
         if (primary.cv_data && Object.keys(primary.cv_data).length > 0) {
           setCvData(primary.cv_data);
+          if (primary.cv_data._customTemplate) {
+            setCustomTemplateConfig(primary.cv_data._customTemplate);
+          }
           if (primary.cv_data.personalInfo?.jobTitle) {
             setTargetRole((prev) => prev || primary.cv_data.personalInfo.jobTitle);
           }
@@ -84,11 +88,18 @@ export function CareerProvider({ children }) {
   const saveResumeToCloud = async (overrideTitle, overrideTemplate, overrideData) => {
     if (!user) throw new Error('You must be signed in to save your CV.');
 
+    const chosenTpl = overrideTemplate ?? selectedTemplate;
+    const baseData = overrideData ?? cvData;
+    const dataToStore =
+      customTemplateConfig && chosenTpl === customTemplateConfig.id
+        ? { ...baseData, _customTemplate: customTemplateConfig }
+        : baseData;
+
     const payload = {
       user_id: user.id,
       title: (overrideTitle ?? resumeTitle) || 'Untitled CV',
-      template: overrideTemplate ?? selectedTemplate,
-      cv_data: overrideData ?? cvData,
+      template: chosenTpl,
+      cv_data: dataToStore,
       ats_score: latestAtsResult?.overall_score ?? null,
       ats_feedback: latestAtsResult ?? null,
       is_primary: true,
@@ -138,7 +149,8 @@ export function CareerProvider({ children }) {
   const createNewBlankResume = () => {
     setActiveResumeId(null);
     setResumeTitle('New CV Draft');
-    setSelectedTemplate('classic');
+    setSelectedTemplate('editorial-emerald-brush');
+    setCustomTemplateConfig(null);
     setCvData(createEmptyCV(user?.email || '', user?.user_metadata?.full_name || ''));
   };
 
@@ -147,6 +159,9 @@ export function CareerProvider({ children }) {
     setActiveResumeId(resumeRow.id);
     setResumeTitle(resumeRow.title || 'Untitled CV');
     setSelectedTemplate(resumeRow.template || 'classic');
+    if (resumeRow.cv_data?._customTemplate) {
+      setCustomTemplateConfig(resumeRow.cv_data._customTemplate);
+    }
     setCvData(resumeRow.cv_data || createEmptyCV());
     if (resumeRow.ats_feedback) {
       setLatestAtsResult(resumeRow.ats_feedback);
@@ -240,6 +255,8 @@ export function CareerProvider({ children }) {
         setResumeTitle,
         selectedTemplate,
         setSelectedTemplate,
+        customTemplateConfig,
+        setCustomTemplateConfig,
         cvData,
         setCvData,
         latestAtsResult,

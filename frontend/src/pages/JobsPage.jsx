@@ -278,7 +278,7 @@ export default function JobsPage() {
               }`}
             >
               <Sparkles className="w-3.5 h-3.5" />
-              Match by CV
+              Search by CV
             </button>
           </div>
 
@@ -330,7 +330,7 @@ export default function JobsPage() {
                 }`}
               >
                 <FileText className="w-3.5 h-3.5" />
-                Saved CV
+                1. Use Built / Saved CV
               </button>
               <button
                 type="button"
@@ -345,7 +345,7 @@ export default function JobsPage() {
                 }`}
               >
                 <Upload className="w-3.5 h-3.5" />
-                Upload CV (PDF / DOCX / TXT)
+                2. Upload Existing CV (PDF / DOCX / TXT)
               </button>
             </div>
 
@@ -417,9 +417,9 @@ export default function JobsPage() {
         )}
 
         {/* Shared Filters + Find Jobs Button */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
+        <div className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
           {mode === 'role' && (
-            <div className="lg:col-span-4 relative">
+            <div className="lg:col-span-4 min-w-0 relative">
               <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
@@ -434,7 +434,7 @@ export default function JobsPage() {
             </div>
           )}
 
-          <div className={`${mode === 'role' ? 'lg:col-span-3' : 'lg:col-span-5'} relative`}>
+          <div className={`${mode === 'role' ? 'lg:col-span-3' : 'lg:col-span-5'} min-w-0 relative`}>
             <MapPin className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
@@ -445,7 +445,7 @@ export default function JobsPage() {
             />
           </div>
 
-          <div className={`${mode === 'role' ? 'lg:col-span-2' : 'lg:col-span-3'}`}>
+          <div className={`${mode === 'role' ? 'lg:col-span-2' : 'lg:col-span-3'} min-w-0`}>
             <select
               value={employmentType}
               onChange={(e) => setEmploymentType(e.target.value)}

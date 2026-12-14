@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
   FileText,
@@ -34,8 +34,9 @@ export default function SidebarLayout() {
   const { user, signOut } = useAuth();
   const { latestAtsResult, dbError, createNewBlankResume } = useCareer();
   const navigate = useNavigate();
+  const location = useLocation();
 
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [globalSearch, setGlobalSearch] = useState('');
   const dropdownRef = useRef(null);
@@ -50,6 +51,10 @@ export default function SidebarLayout() {
     .toUpperCase();
 
   useEffect(() => {
+    setSidebarOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
     const onClickOutside = (e) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
         setProfileOpen(false);
@@ -60,6 +65,7 @@ export default function SidebarLayout() {
   }, []);
 
   const handleLogout = async () => {
+    setSidebarOpen(false);
     await signOut();
     navigate('/login');
   };
@@ -68,53 +74,61 @@ export default function SidebarLayout() {
     e.preventDefault();
     const q = globalSearch.trim();
     if (!q) return;
+    setSidebarOpen(false);
     navigate(`/jobs?q=${encodeURIComponent(q)}`);
     setGlobalSearch('');
   };
 
   const handleCreateNewCV = () => {
+    setSidebarOpen(false);
     createNewBlankResume();
     navigate('/builder');
   };
 
   return (
-    <div className="min-h-screen flex bg-[#060913] text-slate-100 relative overflow-x-clip">
+    <div className="min-h-screen w-full flex bg-[#060913] text-slate-100 relative overflow-x-clip">
       {/* Midnight Aurora Ambient Glows */}
       <div className="no-print pointer-events-none fixed inset-0 overflow-hidden z-0">
         <div className="absolute -top-40 left-1/4 w-[560px] h-[560px] rounded-full bg-emerald-500/10 blur-[140px]" />
         <div className="absolute bottom-0 right-1/5 w-[520px] h-[520px] rounded-full bg-indigo-600/12 blur-[150px]" />
       </div>
 
-      {/* Mobile Sidebar Backdrop */}
-      {mobileOpen && (
+      {/* Mobile/Tablet Sidebar Backdrop (when open) */}
+      {sidebarOpen && (
         <div
           className="no-print fixed inset-0 z-40 bg-black/75 backdrop-blur-sm lg:hidden"
-          onClick={() => setMobileOpen(false)}
+          onClick={() => setSidebarOpen(false)}
         />
       )}
 
-      {/* Left Glass Sidebar (260px) */}
+      {/* Collapsible Auto-Closing Sidebar (0px when collapsed, 260px when open — zero overlap) */}
       <aside
-        className={`no-print fixed lg:sticky top-0 left-0 z-50 h-screen w-[260px] shrink-0 bg-slate-950/80 backdrop-blur-2xl text-slate-200 flex flex-col border-r border-white/10 transition-transform duration-300 ${
-          mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+        aria-hidden={!sidebarOpen}
+        className={`no-print fixed lg:sticky top-0 left-0 z-50 h-screen shrink-0 bg-slate-950/90 backdrop-blur-2xl text-slate-200 flex flex-col overflow-hidden transition-all duration-300 ease-out ${
+          sidebarOpen
+            ? 'w-[260px] translate-x-0 border-r border-white/10 opacity-100'
+            : 'w-[260px] -translate-x-full lg:w-0 lg:translate-x-0 lg:border-r-0 opacity-0 pointer-events-none'
         }`}
       >
-        <div className="h-16 px-5 flex items-center justify-between border-b border-white/10">
+        <div className="h-16 px-5 flex items-center justify-between border-b border-white/10 min-w-[260px]">
           <BrandLogo compact={false} />
           <button
-            onClick={() => setMobileOpen(false)}
-            className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white"
+            type="button"
+            onClick={() => setSidebarOpen(false)}
+            title="Collapse sidebar"
+            aria-label="Collapse sidebar"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <nav className="flex-1 px-3.5 py-5 space-y-1.5 overflow-y-auto">
+        <nav className="flex-1 px-3.5 py-5 space-y-1.5 overflow-y-auto min-w-[260px]">
           {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
-              onClick={() => setMobileOpen(false)}
+              onClick={() => setSidebarOpen(false)}
               className={({ isActive }) =>
                 `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
                   isActive
@@ -130,7 +144,7 @@ export default function SidebarLayout() {
 
           <NavLink
             to="/chat"
-            onClick={() => setMobileOpen(false)}
+            onClick={() => setSidebarOpen(false)}
             className={({ isActive }) =>
               `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
                 isActive
@@ -145,7 +159,7 @@ export default function SidebarLayout() {
         </nav>
 
         {/* Bottom ATS Pill & User Card */}
-        <div className="p-4 border-t border-white/10 space-y-3">
+        <div className="p-4 border-t border-white/10 space-y-3 min-w-[260px]">
           {latestAtsResult && (
             <div className="rounded-xl bg-slate-900/70 border border-white/10 p-3">
               <div className="flex items-center justify-between text-xs">
@@ -190,11 +204,20 @@ export default function SidebarLayout() {
         <header className="no-print sticky top-0 z-30 h-16 bg-[#060913]/80 backdrop-blur-xl border-b border-white/10 px-4 sm:px-6 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 flex-1 min-w-0">
             <button
-              onClick={() => setMobileOpen(true)}
-              className="lg:hidden p-2 rounded-xl border border-white/10 bg-white/5 text-slate-300 hover:bg-white/10"
+              type="button"
+              onClick={() => setSidebarOpen((prev) => !prev)}
+              aria-label={sidebarOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              title={sidebarOpen ? 'Close Sidebar' : 'Open Sidebar Menu'}
+              className="p-2 rounded-xl border border-white/10 bg-white/5 text-slate-200 hover:text-emerald-300 hover:border-emerald-400/40 hover:bg-white/10 transition-colors shrink-0"
             >
-              <Menu className="w-5 h-5" />
+              {sidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
+
+            {!sidebarOpen && (
+              <div className="hidden sm:block shrink-0">
+                <BrandLogo compact />
+              </div>
+            )}
 
             <div className="hidden md:inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-xs font-semibold text-emerald-300 shrink-0">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />

@@ -556,3 +556,190 @@ Guidelines:
             followups = parsed_q[:3]
 
     return {"reply": reply, "suggested_followups": followups}
+
+
+def _safe_hex(val: Any, fallback: str) -> str:
+    s = str(val or "").strip()
+    if re.match(r"^#[0-9a-fA-F]{6}$", s):
+        return s
+    return fallback
+
+
+async def generate_custom_template_and_cv(
+    prompt: str,
+    include_cv_content: bool = True,
+    current_cv: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """Generate a custom CV template theme/layout config and optional tailored CV data via Groq."""
+    client = _get_groq_client()
+
+    existing_cv_snippet = ""
+    if current_cv:
+        existing_txt = cv_data_to_text(current_cv)
+        if existing_txt:
+            existing_cv_snippet = f"\nCandidate's Existing CV Info (preserve real name/email/history if present):\n\"\"\"{existing_txt[:3000]}\"\"\"\n"
+
+    cv_instruction = ""
+    if include_cv_content:
+        cv_instruction = """
+2. ALSO generate or tailor a complete `cv_data` JSON object matching the target role or industry implied by the prompt (if the candidate already provided real experience/details, keep their real facts and sharpen/tailor the summary, bullets, projects, and categorized skills; if empty, create a strong realistic draft for the prompted role).
+`cv_data` schema:
+{
+  "personalInfo": { "fullName": "", "jobTitle": "", "email": "", "phone": "", "location": "", "linkedin": "", "github": "", "website": "" },
+  "summary": "2-3 sentence high-impact ATS summary",
+  "experience": [{ "role": "", "company": "", "location": "", "startDate": "", "endDate": "", "current": false, "bullets": ["...", "..."] }],
+  "projects": [{ "name": "", "techStack": "", "link": "", "description": "", "bullets": ["..."] }],
+  "education": [{ "degree": "", "school": "", "location": "", "startDate": "", "graduationYear": "", "gpa": "" }],
+  "skills": [{ "category": "Core Stack", "items": [{ "name": "Skill", "level": 5 }] }],
+  "languages": [{ "name": "English", "level": "Fluent" }],
+  "certifications": [{ "name": "", "issuer": "", "year": "" }],
+  "highlights": ["Key achievement or award"]
+}"""
+
+    llm_prompt = f"""You are a Principal Resume Designer & Executive Career Strategist.
+Design a bespoke CV template configuration tailored strictly to this user request:
+
+User Prompt: "{prompt.strip()}"
+{existing_cv_snippet}
+
+1. Choose the best matching layout & styling config (`template_config`):
+- `archetype`: choose exact one from ["editorial-split", "dark-left-sidebar", "right-sidebar-exec", "top-hero-banner", "swiss-grid", "classic-ats", "bento-cards", "timeline-track", "geometric-diagonal", "tech-dev-spec"]
+  (Use "classic-ats" for single-column/ATS/finance/conservative, "dark-left-sidebar" or "right-sidebar-exec" for 2-column sidebars, "top-hero-banner" or "bento-cards" for modern product/tech, "tech-dev-spec" for developer/engineering/monospace, "editorial-split" for creative/photo split, "swiss-grid" for minimalist numbered grid, "timeline-track" for milestone spine.)
+- `hasPhoto`: true/false (false for ATS/conservative single-column unless photo requested)
+- `photoShape`: "circle" or "rounded"
+- `font`: "sans", "serif", "display", or "mono"
+- `bulletStyle`: "plus", "arrow", "diamond", "square", or "disc"
+- `skillMeter`: "tags", "segmented-pills", "dots", "bars", "radial", or "segmented-squares"
+- `dividerStyle`: "brush", "double", "dashed", "gradient", "solid", or "thick"
+- `sectionHeaderStyle`: "plain", "underline", "pill", "left-bar", or "bracket"
+- `layoutVariant`: "standard", "framed", "tinted", "top-stripe", or "compact"
+- `sectionOrder`: ordered list using ["summary", "experience", "projects", "skills", "education", "certifications", "highlights"]
+- `palette`: valid 6-digit hex colors with dark readable text `#0f172a` and light subtle tint `#f8fafc` or similar:
+  {{"primary": "#...", "accent": "#...", "light": "#...", "dark": "#...", "border": "#...", "text": "#0f172a"}}
+{cv_instruction}
+
+Return ONLY valid JSON:
+{{
+  "template_config": {{
+    "name": "Creative Name for Template",
+    "tagline": "Short 6-10 word description of this layout",
+    "archetype": "bento-cards",
+    "hasPhoto": true,
+    "photoShape": "rounded",
+    "font": "display",
+    "bulletStyle": "arrow",
+    "skillMeter": "tags",
+    "dividerStyle": "gradient",
+    "sectionHeaderStyle": "left-bar",
+    "layoutVariant": "standard",
+    "sectionOrder": ["summary", "skills", "experience", "projects", "education", "certifications", "highlights"],
+    "palette": {{
+      "primary": "#10b981",
+      "accent": "#06b6d4",
+      "light": "#ecfdf5",
+      "dark": "#090d16",
+      "border": "#a7f3d0",
+      "text": "#0f172a"
+    }}
+  }},
+  "cv_data": { "null" if not include_cv_content else "{ ... }" },
+  "assistant_note": "1-sentence explanation of the generated template and tailoring choices."
+}}"""
+
+    raw = await _chat_completion_with_fallback(
+        client,
+        messages=[
+            {"role": "system", "content": "Output strictly valid JSON matching the requested schema."},
+            {"role": "user", "content": llm_prompt},
+        ],
+        temperature=0.35,
+        max_tokens=2200,
+        prefer_json=True,
+    )
+
+    try:
+        parsed = _safe_json_loads(raw)
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"AI template generation returned invalid JSON: {str(exc)}")
+
+    cfg = parsed.get("template_config") or {}
+    valid_archetypes = {
+        "editorial-split", "dark-left-sidebar", "right-sidebar-exec", "top-hero-banner",
+        "swiss-grid", "classic-ats", "bento-cards", "timeline-track",
+        "geometric-diagonal", "tech-dev-spec",
+    }
+    archetype = cfg.get("archetype") if cfg.get("archetype") in valid_archetypes else "editorial-split"
+
+    pal_raw = cfg.get("palette") or {}
+    palette = {
+        "primary": _safe_hex(pal_raw.get("primary"), "#10b981"),
+        "accent": _safe_hex(pal_raw.get("accent"), "#06b6d4"),
+        "light": _safe_hex(pal_raw.get("light"), "#ecfdf5"),
+        "dark": _safe_hex(pal_raw.get("dark"), "#090d16"),
+        "border": _safe_hex(pal_raw.get("border"), "#a7f3d0"),
+        "text": _safe_hex(pal_raw.get("text"), "#0f172a"),
+    }
+
+    tpl_id = f"custom-ai-{re.sub(r'[^a-z0-9]+', '-', str(cfg.get('name') or 'design').lower()).strip('-')[:24] or 'design'}"
+    valid_sections = {"summary", "experience", "projects", "skills", "education", "certifications", "highlights"}
+    raw_order = [str(s).strip().lower() for s in (cfg.get("sectionOrder") or []) if str(s).strip().lower() in valid_sections]
+    for sec in ["summary", "experience", "projects", "skills", "education", "certifications", "highlights"]:
+        if sec not in raw_order:
+            raw_order.append(sec)
+
+    template_config = {
+        "id": tpl_id,
+        "name": str(cfg.get("name") or "AI Custom Design")[:60],
+        "tagline": str(cfg.get("tagline") or "Generated from your custom AI prompt")[:120],
+        "archetype": archetype,
+        "category": "AI Generated",
+        "hasPhoto": bool(cfg.get("hasPhoto", archetype != "classic-ats")),
+        "photoShape": cfg.get("photoShape") if cfg.get("photoShape") in ("circle", "rounded") else "circle",
+        "font": cfg.get("font") if cfg.get("font") in ("sans", "serif", "display", "mono") else "display",
+        "bulletStyle": cfg.get("bulletStyle") if cfg.get("bulletStyle") in ("plus", "arrow", "diamond", "square", "disc") else "plus",
+        "skillMeter": cfg.get("skillMeter") if cfg.get("skillMeter") in ("segmented-pills", "dots", "bars", "radial", "tags", "segmented-squares") else "tags",
+        "dividerStyle": cfg.get("dividerStyle") if cfg.get("dividerStyle") in ("brush", "double", "dashed", "gradient", "solid", "thick") else "gradient",
+        "sectionHeaderStyle": cfg.get("sectionHeaderStyle") if cfg.get("sectionHeaderStyle") in ("plain", "underline", "pill", "left-bar", "bracket") else "underline",
+        "layoutVariant": cfg.get("layoutVariant") if cfg.get("layoutVariant") in ("standard", "framed", "tinted", "top-stripe", "compact") else "standard",
+        "sectionOrder": raw_order,
+        "palette": palette,
+    }
+
+    normalized_cv = None
+    if include_cv_content and isinstance(parsed.get("cv_data"), dict):
+        gen_cv = parsed["cv_data"]
+        base_personal = dict((current_cv or {}).get("personalInfo") or {})
+        gen_personal = dict(gen_cv.get("personalInfo") or {})
+        merged_personal = {
+            "fullName": base_personal.get("fullName") or gen_personal.get("fullName") or "",
+            "jobTitle": gen_personal.get("jobTitle") or base_personal.get("jobTitle") or "",
+            "email": base_personal.get("email") or gen_personal.get("email") or "",
+            "phone": base_personal.get("phone") or gen_personal.get("phone") or "",
+            "location": base_personal.get("location") or gen_personal.get("location") or "",
+            "linkedin": base_personal.get("linkedin") or gen_personal.get("linkedin") or "",
+            "github": base_personal.get("github") or gen_personal.get("github") or "",
+            "website": base_personal.get("website") or gen_personal.get("website") or "",
+            "behance": base_personal.get("behance") or "",
+            "dateOfBirth": base_personal.get("dateOfBirth") or "",
+            "placeOfBirth": base_personal.get("placeOfBirth") or "",
+            "nationality": base_personal.get("nationality") or "",
+            "drivingLicense": base_personal.get("drivingLicense") or "",
+            "photoUrl": base_personal.get("photoUrl") or "",
+        }
+        normalized_cv = {
+            "personalInfo": merged_personal,
+            "summary": str(gen_cv.get("summary") or (current_cv or {}).get("summary") or ""),
+            "experience": gen_cv.get("experience") if isinstance(gen_cv.get("experience"), list) else ((current_cv or {}).get("experience") or []),
+            "projects": gen_cv.get("projects") if isinstance(gen_cv.get("projects"), list) else ((current_cv or {}).get("projects") or []),
+            "education": gen_cv.get("education") if isinstance(gen_cv.get("education"), list) else ((current_cv or {}).get("education") or []),
+            "skills": gen_cv.get("skills") if isinstance(gen_cv.get("skills"), list) else ((current_cv or {}).get("skills") or []),
+            "languages": gen_cv.get("languages") if isinstance(gen_cv.get("languages"), list) else ((current_cv or {}).get("languages") or []),
+            "certifications": gen_cv.get("certifications") if isinstance(gen_cv.get("certifications"), list) else ((current_cv or {}).get("certifications") or []),
+            "highlights": gen_cv.get("highlights") if isinstance(gen_cv.get("highlights"), list) else ((current_cv or {}).get("highlights") or []),
+        }
+
+    return {
+        "template_config": template_config,
+        "cv_data": normalized_cv,
+        "assistant_note": str(parsed.get("assistant_note") or "Generated custom AI layout and tailored CV structure.").strip(),
+    }

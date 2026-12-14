@@ -75,7 +75,7 @@ export default function OverviewPage() {
   const featuredTemplates = CV_TEMPLATES.slice(0, 10);
 
   return (
-    <div className="space-y-6">
+    <div className="w-full max-w-none space-y-6">
       {/* Top Hero Banner */}
       <motion.div
         initial={{ opacity: 0, y: 12 }}

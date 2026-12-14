@@ -15,6 +15,47 @@ class EnhanceTextResponse(BaseModel):
     alternatives: List[str] = Field(default_factory=list)
 
 
+class CustomTemplatePalette(BaseModel):
+    primary: str = "#10b981"
+    accent: str = "#06b6d4"
+    light: str = "#ecfdf5"
+    dark: str = "#090d16"
+    border: str = "#a7f3d0"
+    text: str = "#0f172a"
+
+
+class CustomTemplateConfig(BaseModel):
+    id: str = "custom-ai-template"
+    name: str = "AI Custom Template"
+    tagline: str = "AI-tailored layout generated from your prompt"
+    archetype: str = "editorial-split"
+    category: str = "AI Generated"
+    hasPhoto: bool = True
+    photoShape: Literal["circle", "rounded"] = "circle"
+    font: Literal["sans", "serif", "display", "mono"] = "display"
+    bulletStyle: Literal["plus", "arrow", "diamond", "square", "disc"] = "plus"
+    skillMeter: Literal["segmented-pills", "dots", "bars", "radial", "tags", "segmented-squares"] = "tags"
+    dividerStyle: Literal["brush", "double", "dashed", "gradient", "solid", "thick"] = "gradient"
+    sectionHeaderStyle: Literal["plain", "underline", "pill", "left-bar", "bracket"] = "underline"
+    layoutVariant: Literal["standard", "framed", "tinted", "top-stripe", "compact"] = "standard"
+    sectionOrder: List[str] = Field(
+        default_factory=lambda: ["summary", "experience", "projects", "skills", "education", "certifications", "highlights"]
+    )
+    palette: CustomTemplatePalette = Field(default_factory=CustomTemplatePalette)
+
+
+class GenerateTemplateRequest(BaseModel):
+    prompt: str = Field(..., min_length=4, description="Prompt describing desired CV template style and/or target role")
+    include_cv_content: bool = True
+    current_cv: Optional[Dict[str, Any]] = None
+
+
+class GenerateTemplateResponse(BaseModel):
+    template_config: CustomTemplateConfig
+    cv_data: Optional[Dict[str, Any]] = None
+    assistant_note: str = ""
+
+
 class ATSAnalyzeJSONRequest(BaseModel):
     cv_data: Optional[Dict[str, Any]] = None
     cv_text: Optional[str] = None

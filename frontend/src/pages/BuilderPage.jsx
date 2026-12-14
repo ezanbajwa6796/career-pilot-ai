@@ -31,7 +31,7 @@ import CVPreviewRenderer, { CV_TEMPLATES, getTemplateById } from '../components/
 import TemplateGalleryModal from '../components/cv/TemplateGalleryModal';
 import { DEMO_CV_DATA } from '../components/cv/demoCV';
 
-function ResponsiveA4Stage({ template, cvData }) {
+function ResponsiveA4Stage({ template, customTemplate, cvData }) {
   const stageRef = useRef(null);
   const a4Ref = useRef(null);
   const [scale, setScale] = useState(0.78);
@@ -81,7 +81,7 @@ function ResponsiveA4Stage({ template, cvData }) {
             transform: `scale(${scale})`,
           }}
         >
-          <CVPreviewRenderer template={template} cvData={cvData} />
+          <CVPreviewRenderer template={template} customTemplate={customTemplate} cvData={cvData} />
         </div>
       </div>
     </div>
@@ -178,6 +178,8 @@ export default function BuilderPage() {
     setResumeTitle,
     selectedTemplate,
     setSelectedTemplate,
+    customTemplateConfig,
+    setCustomTemplateConfig,
     cvData,
     setCvData,
     saveResumeToCloud,
@@ -197,7 +199,14 @@ export default function BuilderPage() {
   const [skillLevelMap, setSkillLevelMap] = useState({});
   const [highlightInput, setHighlightInput] = useState('');
 
-  const activeTplObj = getTemplateById(selectedTemplate);
+  // AI Custom Template & CV Generator state
+  const [aiPrompt, setAiPrompt] = useState('');
+  const [autoFillCV, setAutoFillCV] = useState(true);
+  const [generatingTemplate, setGeneratingTemplate] = useState(false);
+  const [aiGeneratorNote, setAiGeneratorNote] = useState('');
+
+  const activeCustomTpl = customTemplateConfig || cvData?._customTemplate || null;
+  const activeTplObj = getTemplateById(selectedTemplate, activeCustomTpl);
 
   const showStatus = (type, text) => {
     setStatusMsg({ type, text });
@@ -416,6 +425,51 @@ export default function BuilderPage() {
     showStatus('success', 'Loaded sample executive CV data for editing.');
   };
 
+  const handleGenerateCustomTemplate = async (e) => {
+    if (e) e.preventDefault();
+    const trimmed = aiPrompt.trim();
+    if (trimmed.length < 4) {
+      showStatus('error', 'Describe your desired template style or role (e.g. "Dark-accent 2-column AI Engineer CV").');
+      return;
+    }
+    setGeneratingTemplate(true);
+    setAiGeneratorNote('');
+    try {
+      const res = await api.generateCustomTemplate({
+        prompt: trimmed,
+        include_cv_content: autoFillCV,
+        current_cv: cvData,
+      });
+      if (res?.template_config) {
+        setCustomTemplateConfig(res.template_config);
+        setSelectedTemplate(res.template_config.id);
+      }
+      if (autoFillCV && res?.cv_data) {
+        const stamp = () => String(Date.now() + Math.random());
+        const nextCV = {
+          ...cvData,
+          ...res.cv_data,
+          _customTemplate: res.template_config || activeCustomTpl,
+          experience: (res.cv_data.experience || []).map((item) => ({ id: item.id || stamp(), ...item })),
+          projects: (res.cv_data.projects || []).map((item) => ({ id: item.id || stamp(), ...item })),
+          education: (res.cv_data.education || []).map((item) => ({ id: item.id || stamp(), ...item })),
+          skills: (res.cv_data.skills || []).map((item) => ({ id: item.id || stamp(), ...item })),
+          languages: (res.cv_data.languages || []).map((item) => ({ id: item.id || stamp(), ...item })),
+          certifications: (res.cv_data.certifications || []).map((item) => ({ id: item.id || stamp(), ...item })),
+        };
+        setCvData(nextCV);
+      } else if (res?.template_config) {
+        setCvData((prev) => ({ ...prev, _customTemplate: res.template_config }));
+      }
+      setAiGeneratorNote(res?.assistant_note || 'Custom AI template applied to your live preview.');
+      showStatus('success', `Generated & applied "${res?.template_config?.name || 'AI Custom Template'}"!`);
+    } catch (err) {
+      showStatus('error', err.message || 'AI template generation failed.');
+    } finally {
+      setGeneratingTemplate(false);
+    }
+  };
+
   const inputClass =
     'w-full min-w-0 px-3 py-2 rounded-xl border border-white/10 bg-[#090D16] text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-500 transition-colors';
 
@@ -533,7 +587,7 @@ export default function BuilderPage() {
               <div className="min-w-0">
                 <div className="flex items-center gap-2 text-xs font-bold text-emerald-400 uppercase tracking-wider">
                   <LayoutTemplate className="w-4 h-4" />
-                  Active Design ({CV_TEMPLATES.length} Templates)
+                  Active Design ({CV_TEMPLATES.length} Presets + AI Custom)
                 </div>
                 <div className="text-sm font-bold text-white mt-0.5 flex flex-wrap items-center gap-2">
                   {activeTplObj.name}
@@ -558,6 +612,89 @@ export default function BuilderPage() {
               </button>
             </div>
           </div>
+
+          {/* AI Custom Template & CV Generator Card */}
+          <form
+            onSubmit={handleGenerateCustomTemplate}
+            className="w-full min-w-0 rounded-2xl bg-[#111827]/85 backdrop-blur-xl border border-cyan-500/30 p-4 space-y-3"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-bold text-cyan-300 uppercase tracking-wider">
+                <Sparkles className="w-4 h-4 text-emerald-400" />
+                AI Custom Template &amp; CV Generator
+              </div>
+              {selectedTemplate.startsWith('custom-ai-') && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedTemplate('editorial-emerald-brush')}
+                  className="text-[11px] font-semibold text-slate-300 hover:text-emerald-300 underline"
+                >
+                  Switch Back to Presets
+                </button>
+              )}
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                'Dark-accent 2-column AI Engineer CV with skill badges & projects',
+                'Minimalist executive single-column finance template',
+                'Creative editorial portfolio CV with ringed photo & coral accent',
+              ].map((example) => (
+                <button
+                  key={example}
+                  type="button"
+                  onClick={() => setAiPrompt(example)}
+                  className="px-2.5 py-1 rounded-full bg-white/[0.04] hover:bg-emerald-500/15 border border-white/10 hover:border-emerald-400/40 text-[10.5px] text-slate-300 hover:text-emerald-200 transition-colors text-left"
+                >
+                  {example}
+                </button>
+              ))}
+            </div>
+
+            <textarea
+              rows={2}
+              value={aiPrompt}
+              onChange={(e) => setAiPrompt(e.target.value)}
+              placeholder='Describe any layout, color theme, column structure, or target role (e.g., "Dark-accent modern two-column AI Engineer CV template with clean skill badges and project highlights")...'
+              className={inputClass}
+            />
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="inline-flex items-center gap-2 text-[11.5px] text-slate-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={autoFillCV}
+                  onChange={(e) => setAutoFillCV(e.target.checked)}
+                  className="rounded border-white/20 bg-[#090D16] text-emerald-500"
+                />
+                Also auto-fill / tailor CV content to prompt
+              </label>
+
+              <button
+                type="submit"
+                disabled={generatingTemplate}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-slate-950 text-xs font-bold shadow-lg shadow-cyan-500/20 transition-all disabled:opacity-60"
+              >
+                {generatingTemplate ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    Generating AI Design...
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="w-3.5 h-3.5" />
+                    {autoFillCV ? 'Generate Template & CV' : 'Generate Custom Template'}
+                  </>
+                )}
+              </button>
+            </div>
+
+            {aiGeneratorNote && (
+              <div className="rounded-xl bg-emerald-500/10 border border-emerald-400/25 px-3 py-2 text-[11px] text-emerald-200">
+                {aiGeneratorNote}
+              </div>
+            )}
+          </form>
 
           {/* Accordion Sections */}
           {SECTIONS.map(({ id, label, icon: Icon }) => {
@@ -1287,7 +1424,11 @@ export default function BuilderPage() {
         {/* RIGHT: Live A4 Preview + ATS Checklist (md:col-span-7 / lg:col-span-7, Sticky) */}
         <div className="md:col-span-7 lg:col-span-7 w-full min-w-0 md:sticky md:top-20 space-y-3 print-only-container">
           <ResumeCompletenessBar cvData={cvData} />
-          <ResponsiveA4Stage template={selectedTemplate} cvData={cvData} />
+          <ResponsiveA4Stage
+            template={selectedTemplate}
+            customTemplate={activeCustomTpl}
+            cvData={cvData}
+          />
         </div>
       </div>
 

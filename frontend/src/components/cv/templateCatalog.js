@@ -20,13 +20,48 @@ export const GALLERY_CATEGORIES = [
   'Executive',
 ];
 
+const VARIANT_PRESETS = [
+  {
+    layoutVariant: 'standard',
+    sectionHeaderStyle: 'underline',
+    sectionOrder: ['summary', 'experience', 'projects', 'skills', 'education', 'certifications', 'highlights'],
+  },
+  {
+    layoutVariant: 'top-stripe',
+    sectionHeaderStyle: 'left-bar',
+    sectionOrder: ['summary', 'skills', 'experience', 'projects', 'education', 'certifications', 'highlights'],
+  },
+  {
+    layoutVariant: 'framed',
+    sectionHeaderStyle: 'pill',
+    sectionOrder: ['summary', 'experience', 'skills', 'projects', 'education', 'certifications', 'highlights'],
+  },
+  {
+    layoutVariant: 'tinted',
+    sectionHeaderStyle: 'bracket',
+    sectionOrder: ['summary', 'projects', 'experience', 'skills', 'education', 'certifications', 'highlights'],
+  },
+  {
+    layoutVariant: 'compact',
+    sectionHeaderStyle: 'plain',
+    sectionOrder: ['summary', 'experience', 'projects', 'education', 'skills', 'certifications', 'highlights'],
+  },
+];
+
+let _tplCounter = 0;
+
 function makeTpl(cfg) {
+  const v = VARIANT_PRESETS[_tplCounter % VARIANT_PRESETS.length];
+  _tplCounter += 1;
   return {
     photoShape: 'circle',
     font: 'sans',
     bulletStyle: 'disc',
     skillMeter: 'pills',
     dividerStyle: 'solid',
+    layoutVariant: v.layoutVariant,
+    sectionHeaderStyle: v.sectionHeaderStyle,
+    sectionOrder: v.sectionOrder,
     ...cfg,
   };
 }
@@ -710,6 +745,12 @@ export const CV_TEMPLATES = [
   }),
 ];
 
-export function getTemplateById(id) {
-  return CV_TEMPLATES.find((t) => t.id === id) || CV_TEMPLATES[0];
+export function getTemplateById(idOrObj, customTemplate = null) {
+  if (idOrObj && typeof idOrObj === 'object') {
+    return { ...CV_TEMPLATES[0], ...idOrObj };
+  }
+  if (customTemplate && customTemplate.id === idOrObj) {
+    return { ...CV_TEMPLATES[0], ...customTemplate };
+  }
+  return CV_TEMPLATES.find((t) => t.id === idOrObj) || CV_TEMPLATES[0];
 }

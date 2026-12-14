@@ -453,7 +453,7 @@ function HighlightsBlock({ cvData, tpl }) {
   const list = (cvData?.highlights || []).filter((h) => String(h || '').trim());
   if (!list.length) return null;
   return (
-    <ul className="space-y-1 text-[11.5px] text-slate-700 leading-[1.45]">
+    <ul className="space-y-1 text-[10.5pt] text-slate-700 leading-[1.45]">
       {list.map((h, i) => (
         <li key={i} className="flex items-start">
           <BulletGlyph style={tpl.bulletStyle} color={tpl.palette.primary} />
@@ -462,6 +462,82 @@ function HighlightsBlock({ cvData, tpl }) {
       ))}
     </ul>
   );
+}
+
+function SectionHeading({ title, tpl, className = '' }) {
+  const styleType = tpl.sectionHeaderStyle || 'underline';
+  if (styleType === 'pill') {
+    return (
+      <div className={`mb-2 ${className}`}>
+        <span
+          className="inline-block px-3 py-0.5 rounded-full text-[11pt] font-bold uppercase tracking-wider"
+          style={{
+            backgroundColor: tpl.palette.light,
+            color: tpl.palette.primary,
+            border: `1px solid ${tpl.palette.border}`,
+          }}
+        >
+          {title}
+        </span>
+      </div>
+    );
+  }
+  if (styleType === 'left-bar') {
+    return (
+      <h2
+        className={`text-[13pt] font-bold uppercase tracking-wider pl-2.5 border-l-4 mb-2 ${className}`}
+        style={{ color: tpl.palette.primary, borderColor: tpl.palette.primary }}
+      >
+        {title}
+      </h2>
+    );
+  }
+  if (styleType === 'bracket') {
+    return (
+      <h2
+        className={`text-[13pt] font-bold uppercase tracking-wider mb-2 ${className}`}
+        style={{ color: tpl.palette.primary }}
+      >
+        <span className="opacity-60 mr-1">[</span>
+        {title}
+        <span className="opacity-60 ml-1">]</span>
+      </h2>
+    );
+  }
+  if (styleType === 'plain') {
+    return (
+      <h2
+        className={`text-[13pt] font-extrabold tracking-tight mb-1.5 ${className}`}
+        style={{ color: tpl.palette.primary }}
+      >
+        {title}
+      </h2>
+    );
+  }
+  return (
+    <h2
+      className={`text-[13pt] font-bold uppercase tracking-wider border-b-2 pb-0.5 mb-2 ${className}`}
+      style={{ color: tpl.palette.primary, borderColor: tpl.palette.border }}
+    >
+      {title}
+    </h2>
+  );
+}
+
+function getOrderedKeys(tpl, availableKeys) {
+  const order = Array.isArray(tpl?.sectionOrder) ? tpl.sectionOrder : [];
+  const seen = new Set();
+  const out = [];
+  for (const k of order) {
+    if (availableKeys.includes(k) && !seen.has(k)) {
+      seen.add(k);
+      out.push(k);
+    }
+  }
+  for (const k of availableKeys) {
+    if (!seen.has(k)) out.push(k);
+  }
+  return out;
 }
 
 /* ========================================================================== */
@@ -577,47 +653,56 @@ function EditorialSplitTemplate({ cvData, tpl }) {
 
         {/* Right Main Content */}
         <div className="col-span-8 min-w-0 flex flex-col justify-start space-y-4 break-words">
-          {cvData.summary?.trim() && (
-            <section>
-              <h2 className="text-[13pt] font-bold text-slate-900 mb-1">Profile</h2>
-              <p className="text-[11pt] text-slate-700 whitespace-pre-line leading-[1.45]">{cvData.summary}</p>
-            </section>
-          )}
-
-          {hasContent(cvData.experience, ['role', 'company', 'bullets']) && (
-            <section>
-              <h2 className="text-[13pt] font-bold text-slate-900 mb-2">Employment History</h2>
-              <ExperienceBlock cvData={cvData} tpl={tpl} />
-            </section>
-          )}
-
-          {hasContent(cvData.projects, ['name', 'description', 'bullets']) && (
-            <section>
-              <h2 className="text-[13pt] font-bold text-slate-900 mb-2">Key Projects &amp; Achievements</h2>
-              <ProjectsBlock cvData={cvData} tpl={tpl} />
-            </section>
-          )}
-
-          {hasContent(cvData.certifications, ['name']) && (
-            <section>
-              <h2 className="text-[13pt] font-bold text-slate-900 mb-1.5">Certifications &amp; Courses</h2>
-              <div className="grid grid-cols-2 gap-2">
-                {cvData.certifications.filter((c) => c.name).map((c, i) => (
-                  <div key={i} className="text-[11px] rounded-lg px-2.5 py-1.5 border" style={{ borderColor: tpl.palette.border, backgroundColor: tpl.palette.light }}>
-                    <div className="font-bold text-slate-900">{c.name}</div>
-                    <div className="text-slate-600">{[c.issuer, c.year].filter(Boolean).join(' • ')}</div>
+          {getOrderedKeys(tpl, ['summary', 'experience', 'projects', 'certifications', 'highlights']).map((secKey) => {
+            if (secKey === 'summary' && cvData.summary?.trim()) {
+              return (
+                <section key="summary">
+                  <SectionHeading title="Profile" tpl={tpl} />
+                  <p className="text-[11pt] text-slate-700 whitespace-pre-line leading-[1.45]">{cvData.summary}</p>
+                </section>
+              );
+            }
+            if (secKey === 'experience' && hasContent(cvData.experience, ['role', 'company', 'bullets'])) {
+              return (
+                <section key="experience">
+                  <SectionHeading title="Employment History" tpl={tpl} />
+                  <ExperienceBlock cvData={cvData} tpl={tpl} />
+                </section>
+              );
+            }
+            if (secKey === 'projects' && hasContent(cvData.projects, ['name', 'description', 'bullets'])) {
+              return (
+                <section key="projects">
+                  <SectionHeading title="Key Projects & Achievements" tpl={tpl} />
+                  <ProjectsBlock cvData={cvData} tpl={tpl} />
+                </section>
+              );
+            }
+            if (secKey === 'certifications' && hasContent(cvData.certifications, ['name'])) {
+              return (
+                <section key="certifications">
+                  <SectionHeading title="Certifications & Courses" tpl={tpl} />
+                  <div className="grid grid-cols-2 gap-2">
+                    {cvData.certifications.filter((c) => c.name).map((c, i) => (
+                      <div key={i} className="text-[11px] rounded-lg px-2.5 py-1.5 border" style={{ borderColor: tpl.palette.border, backgroundColor: tpl.palette.light }}>
+                        <div className="font-bold text-slate-900">{c.name}</div>
+                        <div className="text-slate-600">{[c.issuer, c.year].filter(Boolean).join(' • ')}</div>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {(cvData.highlights || []).some((h) => String(h || '').trim()) && (
-            <section>
-              <h2 className="text-[15px] font-bold text-slate-900 mb-1">Professional Highlights</h2>
-              <HighlightsBlock cvData={cvData} tpl={tpl} />
-            </section>
-          )}
+                </section>
+              );
+            }
+            if (secKey === 'highlights' && (cvData.highlights || []).some((h) => String(h || '').trim())) {
+              return (
+                <section key="highlights">
+                  <SectionHeading title="Professional Highlights" tpl={tpl} />
+                  <HighlightsBlock cvData={cvData} tpl={tpl} />
+                </section>
+              );
+            }
+            return null;
+          })}
         </div>
       </div>
     </div>
@@ -706,68 +791,56 @@ function SidebarArchetype({ cvData, tpl, side = 'left' }) {
 
   const Main = (
     <div className="col-span-8 min-w-0 p-8 bg-white text-slate-800 flex flex-col justify-start space-y-4 break-words">
-      {cvData.summary?.trim() && (
-        <section>
-          <h2
-            className="text-[13pt] font-bold uppercase tracking-widest border-b-2 pb-1 mb-2"
-            style={{ color: tpl.palette.primary, borderColor: tpl.palette.border }}
-          >
-            Executive Profile
-          </h2>
-          <p className="text-[11pt] text-slate-700 whitespace-pre-line leading-[1.45]">{cvData.summary}</p>
-        </section>
-      )}
-      {hasContent(cvData.experience, ['role', 'company', 'bullets']) && (
-        <section>
-          <h2
-            className="text-[13pt] font-bold uppercase tracking-widest border-b-2 pb-1 mb-2.5"
-            style={{ color: tpl.palette.primary, borderColor: tpl.palette.border }}
-          >
-            Experience
-          </h2>
-          <ExperienceBlock cvData={cvData} tpl={tpl} timeline={side === 'right'} />
-        </section>
-      )}
-      {hasContent(cvData.projects, ['name', 'description', 'bullets']) && (
-        <section>
-          <h2
-            className="text-[13pt] font-bold uppercase tracking-widest border-b-2 pb-1 mb-2"
-            style={{ color: tpl.palette.primary, borderColor: tpl.palette.border }}
-          >
-            Key Projects &amp; Achievements
-          </h2>
-          <ProjectsBlock cvData={cvData} tpl={tpl} />
-        </section>
-      )}
-      {hasContent(cvData.certifications, ['name']) && (
-        <section>
-          <h2
-            className="text-[13pt] font-bold uppercase tracking-widest border-b-2 pb-1 mb-1.5"
-            style={{ color: tpl.palette.primary, borderColor: tpl.palette.border }}
-          >
-            Certifications &amp; Courses
-          </h2>
-          <div className="grid grid-cols-2 gap-2">
-            {cvData.certifications.filter((c) => c.name).map((c, i) => (
-              <div key={i} className="text-[11px]">
-                <span className="font-bold text-slate-900">{c.name}</span>
-                <div className="text-slate-600">{[c.issuer, c.year].filter(Boolean).join(' • ')}</div>
+      {getOrderedKeys(tpl, ['summary', 'experience', 'projects', 'certifications', 'highlights']).map((secKey) => {
+        if (secKey === 'summary' && cvData.summary?.trim()) {
+          return (
+            <section key="summary">
+              <SectionHeading title="Executive Profile" tpl={tpl} />
+              <p className="text-[11pt] text-slate-700 whitespace-pre-line leading-[1.45]">{cvData.summary}</p>
+            </section>
+          );
+        }
+        if (secKey === 'experience' && hasContent(cvData.experience, ['role', 'company', 'bullets'])) {
+          return (
+            <section key="experience">
+              <SectionHeading title="Experience" tpl={tpl} />
+              <ExperienceBlock cvData={cvData} tpl={tpl} timeline={side === 'right'} />
+            </section>
+          );
+        }
+        if (secKey === 'projects' && hasContent(cvData.projects, ['name', 'description', 'bullets'])) {
+          return (
+            <section key="projects">
+              <SectionHeading title="Key Projects & Achievements" tpl={tpl} />
+              <ProjectsBlock cvData={cvData} tpl={tpl} />
+            </section>
+          );
+        }
+        if (secKey === 'certifications' && hasContent(cvData.certifications, ['name'])) {
+          return (
+            <section key="certifications">
+              <SectionHeading title="Certifications & Courses" tpl={tpl} />
+              <div className="grid grid-cols-2 gap-2">
+                {cvData.certifications.filter((c) => c.name).map((c, i) => (
+                  <div key={i} className="text-[11px]">
+                    <span className="font-bold text-slate-900">{c.name}</span>
+                    <div className="text-slate-600">{[c.issuer, c.year].filter(Boolean).join(' • ')}</div>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-        </section>
-      )}
-      {(cvData.highlights || []).some((h) => String(h || '').trim()) && (
-        <section>
-          <h2
-            className="text-[14px] font-bold uppercase tracking-widest border-b-2 pb-1 mb-1.5"
-            style={{ color: tpl.palette.primary, borderColor: tpl.palette.border }}
-          >
-            Highlights
-          </h2>
-          <HighlightsBlock cvData={cvData} tpl={tpl} />
-        </section>
-      )}
+            </section>
+          );
+        }
+        if (secKey === 'highlights' && (cvData.highlights || []).some((h) => String(h || '').trim())) {
+          return (
+            <section key="highlights">
+              <SectionHeading title="Highlights" tpl={tpl} />
+              <HighlightsBlock cvData={cvData} tpl={tpl} />
+            </section>
+          );
+        }
+        return null;
+      })}
     </div>
   );
 
@@ -1056,92 +1129,91 @@ function ClassicATSTemplate({ cvData, tpl }) {
         </div>
       </div>
 
-      {cvData.summary?.trim() && (
-        <section>
-          <h2 className="text-[13pt] font-bold uppercase tracking-wider border-b pb-0.5 mb-1.5" style={{ color: tpl.palette.primary, borderColor: tpl.palette.border }}>
-            Executive Summary
-          </h2>
-          <p className="text-[11pt] text-slate-800 whitespace-pre-line leading-[1.45]">{cvData.summary}</p>
-        </section>
-      )}
-
-      {hasContent(cvData.experience, ['role', 'company', 'bullets']) && (
-        <section>
-          <h2 className="text-[13pt] font-bold uppercase tracking-wider border-b pb-0.5 mb-2" style={{ color: tpl.palette.primary, borderColor: tpl.palette.border }}>
-            Professional Experience
-          </h2>
-          <ExperienceBlock cvData={cvData} tpl={tpl} />
-        </section>
-      )}
-
-      {hasContent(cvData.projects, ['name', 'description', 'bullets']) && (
-        <section>
-          <h2 className="text-[13pt] font-bold uppercase tracking-wider border-b pb-0.5 mb-2" style={{ color: tpl.palette.primary, borderColor: tpl.palette.border }}>
-            Key Projects &amp; Initiatives
-          </h2>
-          <ProjectsBlock cvData={cvData} tpl={tpl} />
-        </section>
-      )}
-
-      <section>
-        <h2 className="text-[13pt] font-bold uppercase tracking-wider border-b pb-0.5 mb-1.5" style={{ color: tpl.palette.primary, borderColor: tpl.palette.border }}>
-          Core Competencies &amp; Technical Skills
-        </h2>
-        {skillGroups.length > 0 ? (
-          <div className="space-y-1">
-            {skillGroups.map((grp, i) => {
-              const names = (grp.items || []).map((x) => normalizeSkillItem(x).name).filter(Boolean);
-              return (
-                <div key={i} className="text-[11.5px] text-slate-800">
-                  {grp.category && <span className="font-bold">{grp.category}: </span>}
-                  <span>{names.join(' • ')}</span>
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <p className="text-[11px] italic text-slate-400">
-            Add your skills in the editor to display them here.
-          </p>
-        )}
-      </section>
-
-      {(hasContent(cvData.education, ['degree', 'school']) || hasContent(cvData.certifications, ['name']) || hasContent(cvData.languages, ['name'])) && (
-        <div className="grid grid-cols-2 gap-6">
-          {hasContent(cvData.education, ['degree', 'school']) && (
-            <section>
-              <h2 className="text-[14px] font-bold uppercase tracking-wider border-b pb-0.5 mb-1.5" style={{ color: tpl.palette.primary, borderColor: tpl.palette.border }}>
-                Education
-              </h2>
-              {cvData.education.filter((e) => e.degree || e.school).map((edu, i) => (
-                <div key={i} className="text-[11.5px] mb-1">
-                  <div className="font-bold text-[12px]">{edu.degree}</div>
-                  <div className="text-slate-600">{edu.school} ({edu.graduationYear})</div>
-                </div>
-              ))}
+      {getOrderedKeys(tpl, ['summary', 'experience', 'projects', 'skills', 'education']).map((secKey) => {
+        if (secKey === 'summary' && cvData.summary?.trim()) {
+          return (
+            <section key="summary">
+              <SectionHeading title="Executive Summary" tpl={tpl} />
+              <p className="text-[11pt] text-slate-800 whitespace-pre-line leading-[1.45]">{cvData.summary}</p>
             </section>
-          )}
-
-          {(hasContent(cvData.certifications, ['name']) || hasContent(cvData.languages, ['name'])) && (
-            <section>
-              <h2 className="text-[14px] font-bold uppercase tracking-wider border-b pb-0.5 mb-1.5" style={{ color: tpl.palette.primary, borderColor: tpl.palette.border }}>
-                Certifications &amp; Languages
-              </h2>
-              {cvData.certifications.filter((c) => c.name).map((c, i) => (
-                <div key={i} className="text-[11px] mb-0.5">
-                  <span className="font-semibold">{c.name}</span> {c.year ? `(${c.year})` : ''}
+          );
+        }
+        if (secKey === 'experience' && hasContent(cvData.experience, ['role', 'company', 'bullets'])) {
+          return (
+            <section key="experience">
+              <SectionHeading title="Professional Experience" tpl={tpl} />
+              <ExperienceBlock cvData={cvData} tpl={tpl} />
+            </section>
+          );
+        }
+        if (secKey === 'projects' && hasContent(cvData.projects, ['name', 'description', 'bullets'])) {
+          return (
+            <section key="projects">
+              <SectionHeading title="Key Projects & Initiatives" tpl={tpl} />
+              <ProjectsBlock cvData={cvData} tpl={tpl} />
+            </section>
+          );
+        }
+        if (secKey === 'skills') {
+          return (
+            <section key="skills">
+              <SectionHeading title="Core Competencies & Technical Skills" tpl={tpl} />
+              {skillGroups.length > 0 ? (
+                <div className="space-y-1">
+                  {skillGroups.map((grp, i) => {
+                    const names = (grp.items || []).map((x) => normalizeSkillItem(x).name).filter(Boolean);
+                    return (
+                      <div key={i} className="text-[11.5px] text-slate-800">
+                        {grp.category && <span className="font-bold">{grp.category}: </span>}
+                        <span>{names.join(' • ')}</span>
+                      </div>
+                    );
+                  })}
                 </div>
-              ))}
-              {hasContent(cvData.languages, ['name']) && (
-                <div className="text-[11px] text-slate-700 mt-1">
-                  <span className="font-semibold">Languages: </span>
-                  {cvData.languages.filter((l) => l.name).map((l) => `${l.name} (${l.level})`).join(', ')}
-                </div>
+              ) : (
+                <p className="text-[11px] italic text-slate-400">
+                  Add your skills in the editor to display them here.
+                </p>
               )}
             </section>
-          )}
-        </div>
-      )}
+          );
+        }
+        if (secKey === 'education' && (hasContent(cvData.education, ['degree', 'school']) || hasContent(cvData.certifications, ['name']) || hasContent(cvData.languages, ['name']))) {
+          return (
+            <div key="education" className="grid grid-cols-2 gap-6">
+              {hasContent(cvData.education, ['degree', 'school']) && (
+                <section>
+                  <SectionHeading title="Education" tpl={tpl} />
+                  {cvData.education.filter((e) => e.degree || e.school).map((edu, i) => (
+                    <div key={i} className="text-[11.5px] mb-1">
+                      <div className="font-bold text-[12px]">{edu.degree}</div>
+                      <div className="text-slate-600">{edu.school} ({edu.graduationYear})</div>
+                    </div>
+                  ))}
+                </section>
+              )}
+
+              {(hasContent(cvData.certifications, ['name']) || hasContent(cvData.languages, ['name'])) && (
+                <section>
+                  <SectionHeading title="Certifications & Languages" tpl={tpl} />
+                  {cvData.certifications.filter((c) => c.name).map((c, i) => (
+                    <div key={i} className="text-[11px] mb-0.5">
+                      <span className="font-semibold">{c.name}</span> {c.year ? `(${c.year})` : ''}
+                    </div>
+                  ))}
+                  {hasContent(cvData.languages, ['name']) && (
+                    <div className="text-[11px] text-slate-700 mt-1">
+                      <span className="font-semibold">Languages: </span>
+                      {cvData.languages.filter((l) => l.name).map((l) => `${l.name} (${l.level})`).join(', ')}
+                    </div>
+                  )}
+                </section>
+              )}
+            </div>
+          );
+        }
+        return null;
+      })}
     </div>
   );
 }
@@ -1421,15 +1493,26 @@ function TechDevSpecTemplate({ cvData, tpl }) {
 
 export default function CVPreviewRenderer({
   template,
+  customTemplate = null,
   cvData,
   id = 'cv-print-area',
 }) {
-  const tpl = getTemplateById(template);
   const safeData = cvData || {};
+  const tpl = getTemplateById(template, customTemplate || safeData?._customTemplate);
+  const variant = tpl.layoutVariant || 'standard';
+
+  const variantStyle = {
+    backgroundColor: variant === 'tinted' ? tpl.palette.light : '#ffffff',
+    borderColor: variant === 'framed' ? tpl.palette.primary : undefined,
+    borderWidth: variant === 'framed' ? '3px' : undefined,
+    borderTopWidth: variant === 'top-stripe' ? '8px' : undefined,
+    borderTopColor: variant === 'top-stripe' ? tpl.palette.primary : undefined,
+  };
 
   return (
     <div
       id={id}
+      style={variantStyle}
       className="w-[210mm] min-h-[295mm] bg-white shadow-2xl border border-slate-200/80 rounded-sm overflow-x-clip text-left"
     >
       {tpl.archetype === 'editorial-split' && <EditorialSplitTemplate cvData={safeData} tpl={tpl} />}

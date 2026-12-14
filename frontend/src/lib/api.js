@@ -51,6 +51,19 @@ export const api = {
     return handleResponse(res);
   },
 
+  async generateCustomTemplate(payload) {
+    const authHeaders = await getAuthHeaders();
+    const res = await fetch(`${API_BASE_URL}/api/cv/generate-template`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...authHeaders,
+      },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse(res);
+  },
+
   async analyzeCVPdf(file, jobDescription = '') {
     const authHeaders = await getAuthHeaders();
     const formData = new FormData();
