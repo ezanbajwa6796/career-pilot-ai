@@ -125,7 +125,7 @@ export default function AuthPage() {
             Your career co-pilot, powered by AI.
           </h1>
           <p className="mt-3 text-base text-[#4B5563] leading-relaxed">
-            Build ATS-optimized resumes, track applications, and land your next role.
+            Build ATS-optimized resumes, analyze skill gaps, and land your next role.
           </p>
 
           {/* Three Stacked White Preview Cards */}
