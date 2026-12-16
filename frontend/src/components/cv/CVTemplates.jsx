@@ -541,6 +541,137 @@ function getOrderedKeys(tpl, availableKeys) {
 }
 
 /* ========================================================================== */
+/* ARCHETYPE 0: MODERN ACCENT HEADER (Soft-Teal Top Header + 2-Col Body)      */
+/* ========================================================================== */
+function ModernAccentHeaderTemplate({ cvData, tpl }) {
+  const p = cvData.personalInfo || {};
+
+  return (
+    <div className={`min-h-[295mm] bg-white text-[#111827] ${getFontClass(tpl.font)} text-[11pt] leading-[1.45] flex flex-col justify-start`}>
+      {/* Soft-Teal Top Header Area */}
+      <div
+        className="px-9 py-7 border-b"
+        style={{ backgroundColor: tpl.palette.light || '#F0FDFA', borderColor: tpl.palette.border || '#CCFBF1' }}
+      >
+        <div className="flex items-center justify-between gap-5">
+          <div className="min-w-0 flex-1 break-words">
+            <h1 className="text-[22pt] font-extrabold tracking-tight leading-[1.12] uppercase" style={{ color: '#111827' }}>
+              {p.fullName || 'YOUR NAME'}
+            </h1>
+            <div className="text-[12.5pt] font-semibold mt-1" style={{ color: tpl.palette.primary }}>
+              {p.jobTitle || 'Full-Stack AI Engineer'}
+            </div>
+            <div className="mt-2.5">
+              <ContactInline p={p} />
+            </div>
+          </div>
+          {tpl.hasPhoto && <ProfileAvatar p={p} tpl={tpl} size="md" ring />}
+        </div>
+      </div>
+
+      {/* Two-Column Body: Skills & Education Left, Summary / Experience / Projects Right */}
+      <div className="px-9 py-7 grid grid-cols-12 gap-7">
+        {/* Left Column: Skills & Education */}
+        <div className="col-span-4 min-w-0 flex flex-col justify-start space-y-5 break-words">
+          <section>
+            <SectionHeading title="Skills" tpl={tpl} />
+            <CategorizedSkillsBlock cvData={cvData} tpl={tpl} />
+          </section>
+
+          {hasContent(cvData.education, ['degree', 'school']) && (
+            <section>
+              <SectionHeading title="Education" tpl={tpl} />
+              <div className="space-y-2.5">
+                {cvData.education.filter((e) => e.degree || e.school).map((edu, i) => (
+                  <div key={edu.id || i}>
+                    <div className="text-[11.5px] font-bold text-[#111827]">{edu.degree}</div>
+                    <div className="text-[11px] text-[#4B5563]">
+                      {[edu.school, edu.location].filter(Boolean).join(', ')}
+                    </div>
+                    {(edu.startDate || edu.graduationYear) && (
+                      <div className="text-[10.5px] text-[#6B7280] mt-0.5">
+                        {[edu.startDate, edu.graduationYear].filter(Boolean).join(' – ')}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {hasContent(cvData.languages, ['name']) && (
+            <section>
+              <SectionHeading title="Languages" tpl={tpl} />
+              <div className="space-y-1 text-[11px] text-[#4B5563]">
+                {cvData.languages.filter((l) => l.name).map((l, i) => (
+                  <div key={i}>
+                    <span className="font-semibold text-[#111827]">{l.name}</span>
+                    {l.level ? ` — ${l.level}` : ''}
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {hasContent(cvData.certifications, ['name']) && (
+            <section>
+              <SectionHeading title="Certifications" tpl={tpl} />
+              <div className="space-y-1.5 text-[11px]">
+                {cvData.certifications.filter((c) => c.name).map((c, i) => (
+                  <div key={i}>
+                    <div className="font-semibold text-[#111827]">{c.name}</div>
+                    <div className="text-[#6B7280]">{[c.issuer, c.year].filter(Boolean).join(' • ')}</div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
+
+        {/* Right Column: Summary, Experience, Projects */}
+        <div className="col-span-8 min-w-0 flex flex-col justify-start space-y-5 break-words">
+          {getOrderedKeys(tpl, ['summary', 'experience', 'projects', 'highlights']).map((secKey) => {
+            if (secKey === 'summary' && cvData.summary?.trim()) {
+              return (
+                <section key="summary">
+                  <SectionHeading title="Professional Summary" tpl={tpl} />
+                  <p className="text-[11pt] text-[#4B5563] whitespace-pre-line leading-[1.48]">{cvData.summary}</p>
+                </section>
+              );
+            }
+            if (secKey === 'experience' && hasContent(cvData.experience, ['role', 'company', 'bullets'])) {
+              return (
+                <section key="experience">
+                  <SectionHeading title="Work Experience" tpl={tpl} />
+                  <ExperienceBlock cvData={cvData} tpl={tpl} />
+                </section>
+              );
+            }
+            if (secKey === 'projects' && hasContent(cvData.projects, ['name', 'description', 'bullets'])) {
+              return (
+                <section key="projects">
+                  <SectionHeading title="Key Projects" tpl={tpl} />
+                  <ProjectsBlock cvData={cvData} tpl={tpl} />
+                </section>
+              );
+            }
+            if (secKey === 'highlights' && (cvData.highlights || []).some((h) => String(h || '').trim())) {
+              return (
+                <section key="highlights">
+                  <SectionHeading title="Highlights" tpl={tpl} />
+                  <HighlightsBlock cvData={cvData} tpl={tpl} />
+                </section>
+              );
+            }
+            return null;
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ========================================================================== */
 /* ARCHETYPE 1: EDITORIAL SPLIT (Natural top-to-bottom spacing)               */
 /* ========================================================================== */
 function EditorialSplitTemplate({ cvData, tpl }) {
@@ -555,7 +686,7 @@ function EditorialSplitTemplate({ cvData, tpl }) {
         </div>
         <div className="col-span-8 min-w-0 break-words">
           <h1 className="text-[22pt] font-extrabold tracking-tight leading-[1.12] break-words" style={{ color: tpl.palette.primary }}>
-            {p.fullName || 'Your Full Name'}
+            {p.fullName || 'YOUR NAME'}
           </h1>
           {p.jobTitle && <div className="text-[12.5pt] font-bold text-slate-900 mt-1 break-words">{p.jobTitle}</div>}
           <div className="mt-2 space-y-0.5 text-[10.5pt] text-slate-600 break-words">
@@ -724,7 +855,7 @@ function SidebarArchetype({ cvData, tpl, side = 'left' }) {
         <ProfileAvatar p={p} tpl={tpl} size="md" onDark />
         <div className="min-w-0 w-full">
           <h1 className="text-[22pt] font-extrabold tracking-tight leading-[1.12] text-white break-words">
-            {p.fullName || 'Your Full Name'}
+            {p.fullName || 'YOUR NAME'}
           </h1>
           {p.jobTitle && (
             <div className="text-[11.5pt] font-semibold mt-1 break-words" style={{ color: tpl.palette.accent }}>
@@ -884,7 +1015,7 @@ function HeroOrDiagonalTemplate({ cvData, tpl, diagonal = false }) {
           <ProfileAvatar p={p} tpl={tpl} size="lg" onDark />
           <div className="min-w-0 flex-1">
             <h1 className="text-[22pt] font-extrabold tracking-tight text-white leading-[1.12]">
-              {p.fullName || 'Your Full Name'}
+              {p.fullName || 'YOUR NAME'}
             </h1>
             {p.jobTitle && (
               <div className="text-[12pt] font-bold uppercase tracking-widest mt-1" style={{ color: tpl.palette.accent }}>
@@ -1000,7 +1131,7 @@ function SwissGridTemplate({ cvData, tpl }) {
       <div className="flex items-start justify-between gap-5 border-b-4 pb-4" style={{ borderColor: tpl.palette.border }}>
         <div className="min-w-0 flex-1 break-words">
           <h1 className="text-[22pt] font-extrabold tracking-tight uppercase leading-[1.12] break-words">
-            {p.fullName || 'Your Full Name'}
+            {p.fullName || 'YOUR NAME'}
           </h1>
           {p.jobTitle && (
             <div className="text-[12pt] font-bold mt-1" style={{ color: tpl.palette.primary }}>
@@ -1121,7 +1252,7 @@ function ClassicATSTemplate({ cvData, tpl }) {
     <div className={`min-h-[295mm] p-9 text-slate-900 ${getFontClass(tpl.font)} text-[11pt] leading-[1.45] flex flex-col justify-start space-y-4`}>
       <div className={`${centered ? 'text-center' : ''} pb-3.5 border-b-2`} style={{ borderColor: tpl.palette.border }}>
         <h1 className="text-[22pt] font-bold uppercase tracking-tight leading-[1.12]" style={{ color: tpl.palette.primary }}>
-          {p.fullName || 'Your Full Name'}
+          {p.fullName || 'YOUR NAME'}
         </h1>
         {p.jobTitle && <div className="text-[12pt] font-semibold text-slate-700 mt-1">{p.jobTitle}</div>}
         <div className={`mt-2 ${centered ? 'flex justify-center' : ''}`}>
@@ -1228,7 +1359,7 @@ function BentoCardsTemplate({ cvData, tpl }) {
     <div className={`min-h-[295mm] p-7 bg-slate-50 text-slate-900 ${getFontClass(tpl.font)} text-[11pt] leading-[1.45] flex flex-col justify-start space-y-4`}>
       <div className="rounded-2xl p-5 text-white flex items-center justify-between gap-4" style={{ backgroundColor: tpl.palette.dark }}>
         <div>
-          <h1 className="text-[22pt] font-extrabold tracking-tight leading-[1.12]">{p.fullName || 'Your Full Name'}</h1>
+          <h1 className="text-[22pt] font-extrabold tracking-tight leading-[1.12]">{p.fullName || 'YOUR NAME'}</h1>
           {p.jobTitle && <div className="text-[12pt] font-bold mt-0.5" style={{ color: tpl.palette.accent }}>{p.jobTitle}</div>}
           <div className="mt-2">
             <ContactInline p={p} dark />
@@ -1330,7 +1461,7 @@ function TimelineTrackTemplate({ cvData, tpl }) {
         <div className="flex items-center gap-4">
           <ProfileAvatar p={p} tpl={tpl} size="md" ring />
           <div>
-            <h1 className="text-[22pt] font-extrabold tracking-tight leading-[1.12]">{p.fullName || 'Your Full Name'}</h1>
+            <h1 className="text-[22pt] font-extrabold tracking-tight leading-[1.12]">{p.fullName || 'YOUR NAME'}</h1>
             {p.jobTitle && <div className="text-[12pt] font-bold uppercase tracking-widest mt-1" style={{ color: tpl.palette.primary }}>{p.jobTitle}</div>}
           </div>
         </div>
@@ -1408,7 +1539,7 @@ function TechDevSpecTemplate({ cvData, tpl }) {
           <div className="text-[11px] opacity-75" style={{ color: tpl.palette.accent }}>
             $ whoami --resume-spec
           </div>
-          <h1 className="text-[22pt] font-bold mt-0.5 leading-[1.12]">{p.fullName || 'Your Full Name'}</h1>
+          <h1 className="text-[22pt] font-bold mt-0.5 leading-[1.12]">{p.fullName || 'YOUR NAME'}</h1>
           {p.jobTitle && <div className="text-[12pt] opacity-90 mt-0.5">{p.jobTitle}</div>}
           <div className="mt-2">
             <ContactInline p={p} dark />
@@ -1515,6 +1646,7 @@ export default function CVPreviewRenderer({
       style={variantStyle}
       className="w-[210mm] min-h-[295mm] bg-white shadow-2xl border border-slate-200/80 rounded-sm overflow-x-clip text-left"
     >
+      {tpl.archetype === 'modern-accent-header' && <ModernAccentHeaderTemplate cvData={safeData} tpl={tpl} />}
       {tpl.archetype === 'editorial-split' && <EditorialSplitTemplate cvData={safeData} tpl={tpl} />}
       {tpl.archetype === 'dark-left-sidebar' && <SidebarArchetype cvData={safeData} tpl={tpl} side="left" />}
       {tpl.archetype === 'right-sidebar-exec' && <SidebarArchetype cvData={safeData} tpl={tpl} side="right" />}

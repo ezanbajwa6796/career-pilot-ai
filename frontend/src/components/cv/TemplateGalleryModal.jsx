@@ -30,50 +30,51 @@ export default function TemplateGalleryModal({ open, onClose, selectedTemplate, 
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-md">
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-[#111827]/45 backdrop-blur-sm">
         <motion.div
-          initial={{ opacity: 0, scale: 0.96, y: 16 }}
+          initial={{ opacity: 0, scale: 0.97, y: 12 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.96 }}
-          className="w-full max-w-7xl h-[92vh] rounded-3xl bg-[#090D16] border border-white/10 shadow-2xl flex flex-col overflow-hidden"
+          exit={{ opacity: 0, scale: 0.97 }}
+          className="w-full max-w-7xl h-[92vh] rounded-xl bg-[#F7F9F8] border border-[#E2E8F0] shadow-card flex flex-col overflow-hidden"
         >
           {/* Header */}
-          <div className="px-6 py-5 border-b border-white/10 flex flex-wrap items-center justify-between gap-4 bg-[#0D1320]">
+          <div className="px-6 py-4 border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-4 bg-white">
             <div>
-              <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-400 mb-1">
+              <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F766E] mb-0.5">
                 <Sparkles className="w-3.5 h-3.5" />
                 50 Structurally Unique Templates &bull; 10 Layout Archetypes
               </div>
-              <h2 className="font-display text-xl font-bold text-white">
+              <h2 className="text-lg font-bold text-[#111827]">
                 Visual CV Template Gallery
               </h2>
-              <p className="text-xs text-slate-400 mt-0.5">
-                Every card shows a live miniature A4 preview with realistic candidate data. Click any design to apply instantly.
+              <p className="text-xs text-[#6B7280] mt-0.5">
+                Click any live miniature A4 preview to apply that layout instantly to your CV.
               </p>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2.5">
               <div className="relative">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-[#6B7280] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search 50 templates..."
-                  className="pl-9 pr-3 py-2 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-500 w-56"
+                  className="pl-9 pr-3 py-2 rounded-lg bg-[#F3F4F6] border border-transparent focus:border-[#0F766E] focus:bg-white text-xs text-[#111827] placeholder:text-[#6B7280] focus:outline-none w-56"
                 />
               </div>
               <button
+                type="button"
                 onClick={onClose}
-                className="p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 hover:text-white transition-colors"
+                className="p-2 rounded-lg bg-white hover:bg-[#F3F4F6] border border-[#E2E8F0] text-[#4B5563] hover:text-[#111827] transition-colors"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
           </div>
 
           {/* Category Filter Tabs */}
-          <div className="px-6 py-3 border-b border-white/10 flex items-center gap-2 overflow-x-auto bg-[#0B101B]">
+          <div className="px-6 py-3 border-b border-[#E2E8F0] flex items-center gap-2 overflow-x-auto bg-white">
             {GALLERY_CATEGORIES.map((cat) => {
               const count =
                 cat === 'All'
@@ -85,11 +86,12 @@ export default function TemplateGalleryModal({ open, onClose, selectedTemplate, 
               return (
                 <button
                   key={cat}
+                  type="button"
                   onClick={() => setCategory(cat)}
-                  className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all border ${
+                  className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors border ${
                     active
-                      ? 'bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 border-emerald-400 shadow-lg shadow-emerald-500/20'
-                      : 'bg-white/[0.04] text-slate-300 border-white/10 hover:bg-white/[0.08]'
+                      ? 'bg-[#0F766E] text-white border-[#0F766E]'
+                      : 'bg-[#F3F4F6] text-[#4B5563] border-transparent hover:bg-[#E2E8F0]'
                   }`}
                 >
                   {cat} ({count})
@@ -100,7 +102,7 @@ export default function TemplateGalleryModal({ open, onClose, selectedTemplate, 
 
           {/* Visual Miniature A4 Previews Grid */}
           <div className="flex-1 overflow-y-auto p-6">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
               {filtered.map((tpl) => {
                 const isSelected = selectedTemplate === tpl.id;
                 return (
@@ -110,18 +112,18 @@ export default function TemplateGalleryModal({ open, onClose, selectedTemplate, 
                       onSelect(tpl.id);
                       onClose();
                     }}
-                    className={`group cursor-pointer rounded-2xl border transition-all overflow-hidden flex flex-col bg-[#111827]/70 ${
+                    className={`group cursor-pointer rounded-xl border transition-all overflow-hidden flex flex-col bg-white ${
                       isSelected
-                        ? 'border-emerald-400 ring-2 ring-emerald-500/40 shadow-xl shadow-emerald-500/15'
-                        : 'border-white/10 hover:border-emerald-400/60 hover:bg-[#111827]'
+                        ? 'border-[#0F766E] ring-2 ring-[#0F766E]/20 shadow-card'
+                        : 'border-[#E2E8F0] hover:border-[#0F766E]/60 shadow-soft'
                     }`}
                   >
                     {/* Scaled Miniature A4 Frame */}
-                    <div className="relative h-[295px] w-full overflow-hidden bg-slate-950/70 flex justify-center pt-3">
+                    <div className="relative h-[285px] w-full overflow-hidden bg-[#F7F9F8] flex justify-center pt-3">
                       <div
-                        className="origin-top pointer-events-none select-none shadow-2xl"
+                        className="origin-top pointer-events-none select-none shadow-soft"
                         style={{
-                          transform: 'scale(0.255)',
+                          transform: 'scale(0.25)',
                           width: '210mm',
                           minHeight: '297mm',
                         }}
@@ -133,13 +135,12 @@ export default function TemplateGalleryModal({ open, onClose, selectedTemplate, 
                         />
                       </div>
 
-                      {/* Badges Overlay */}
                       <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
-                        <span className="px-2 py-0.5 rounded-md bg-slate-950/90 backdrop-blur-md border border-white/15 text-[10px] font-semibold text-slate-200">
+                        <span className="px-2 py-0.5 rounded-md bg-white/95 border border-[#E2E8F0] text-[10px] font-semibold text-[#4B5563]">
                           {tpl.category}
                         </span>
                         {tpl.hasPhoto && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/90 text-[10px] font-bold text-slate-950">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F0FDFA] border border-[#99F6E4] text-[10px] font-semibold text-[#0F766E]">
                             <Camera className="w-2.5 h-2.5" />
                             Photo
                           </span>
@@ -147,31 +148,29 @@ export default function TemplateGalleryModal({ open, onClose, selectedTemplate, 
                       </div>
 
                       {isSelected && (
-                        <div className="absolute top-2.5 right-2.5 w-6 h-6 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center shadow-lg">
+                        <div className="absolute top-2.5 right-2.5 w-6 h-6 rounded-full bg-[#0F766E] text-white flex items-center justify-center">
                           <Check className="w-3.5 h-3.5" />
                         </div>
                       )}
 
-                      {/* Hover CTA */}
-                      <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-[#090D16] via-[#090D16]/80 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex justify-center">
-                        <span className="px-4 py-1.5 rounded-full bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 text-xs font-bold shadow-lg">
+                      <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-white via-white/90 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex justify-center">
+                        <span className="px-4 py-1.5 rounded-lg bg-[#0F766E] text-white text-xs font-semibold">
                           Use This Template
                         </span>
                       </div>
                     </div>
 
-                    {/* Footer Metadata */}
-                    <div className="p-3.5 border-t border-white/10">
+                    <div className="p-3.5 border-t border-[#E2E8F0] bg-white">
                       <div className="flex items-center justify-between gap-2">
-                        <h3 className="font-display text-sm font-bold text-white group-hover:text-emerald-300 transition-colors truncate">
+                        <h3 className="text-sm font-semibold text-[#111827] group-hover:text-[#0F766E] transition-colors truncate">
                           {tpl.name}
                         </h3>
                         <span
-                          className="w-3 h-3 rounded-full border border-white/25 shrink-0"
+                          className="w-3 h-3 rounded-full border border-[#E2E8F0] shrink-0"
                           style={{ backgroundColor: tpl.palette.primary }}
                         />
                       </div>
-                      <p className="text-[11px] text-slate-400 mt-0.5 truncate">{tpl.tagline}</p>
+                      <p className="text-[11px] text-[#6B7280] mt-0.5 truncate">{tpl.tagline}</p>
                     </div>
                   </div>
                 );

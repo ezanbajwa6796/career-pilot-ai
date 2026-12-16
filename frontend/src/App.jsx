@@ -10,15 +10,17 @@ import JobsPage from './pages/JobsPage';
 import RoadmapPage from './pages/RoadmapPage';
 import ChatPage from './pages/ChatPage';
 import SettingsPage from './pages/SettingsPage';
+import CoverLettersPage from './pages/CoverLettersPage';
+import ApplicationsPage from './pages/ApplicationsPage';
 
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#060913]">
+      <div className="min-h-screen flex items-center justify-center bg-[#F7F9F8]">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-9 h-9 rounded-full border-4 border-emerald-500/30 border-t-emerald-400 animate-spin" />
-          <span className="text-xs font-medium text-slate-400">Loading CareerPilot AI...</span>
+          <div className="w-8 h-8 rounded-full border-4 border-[#E2E8F0] border-t-[#0F766E] animate-spin" />
+          <span className="text-xs font-medium text-[#6B7280]">Loading CareerPilot AI...</span>
         </div>
       </div>
     );
@@ -52,6 +54,8 @@ export default function App() {
               <Route path="builder" element={<BuilderPage />} />
               <Route path="analyzer" element={<AnalyzerPage />} />
               <Route path="jobs" element={<JobsPage />} />
+              <Route path="cover-letters" element={<CoverLettersPage />} />
+              <Route path="applications" element={<ApplicationsPage />} />
               <Route path="roadmap" element={<RoadmapPage />} />
               <Route path="chat" element={<ChatPage />} />
               <Route path="settings" element={<SettingsPage />} />

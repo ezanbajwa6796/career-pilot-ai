@@ -23,11 +23,7 @@ function RadialScoreGauge({ score = 0, grade = '' }) {
   const offset = circumference - (clamped / 100) * circumference;
 
   const color =
-    clamped >= 80
-      ? 'text-emerald-400'
-      : clamped >= 60
-      ? 'text-cyan-400'
-      : 'text-amber-400';
+    clamped >= 75 ? 'text-[#D97706]' : clamped >= 55 ? 'text-[#0F766E]' : 'text-amber-600';
 
   return (
     <div className="relative w-36 h-36 flex items-center justify-center shrink-0">
@@ -37,9 +33,8 @@ function RadialScoreGauge({ score = 0, grade = '' }) {
           cy="70"
           r={radius}
           fill="none"
-          stroke="currentColor"
+          stroke="#FEF3C7"
           strokeWidth="11"
-          className="text-white/10"
         />
         <motion.circle
           cx="70"
@@ -52,17 +47,17 @@ function RadialScoreGauge({ score = 0, grade = '' }) {
           strokeDasharray={circumference}
           initial={{ strokeDashoffset: circumference }}
           animate={{ strokeDashoffset: offset }}
-          transition={{ duration: 1.0, ease: 'easeOut' }}
+          transition={{ duration: 0.9, ease: 'easeOut' }}
           className={color}
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="font-display text-3xl font-extrabold text-white">{clamped}</span>
-        <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
-          out of 100
+        <span className="text-3xl font-bold text-[#111827]">{clamped}%</span>
+        <span className="text-[10px] font-medium text-[#6B7280] uppercase tracking-wider">
+          ATS Score
         </span>
         {grade && (
-          <span className="mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+          <span className="mt-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#FEF3C7] text-[#D97706]">
             Grade {grade}
           </span>
         )}
@@ -125,26 +120,26 @@ export default function AnalyzerPage() {
 
   return (
     <div className="w-full max-w-none space-y-6">
-      <div className="w-full">
-        <h1 className="font-display text-2xl font-bold text-white">ATS CV Analyzer</h1>
-        <p className="text-sm text-slate-400 mt-0.5">
-          Benchmark your resume with Groq AI against real Applicant Tracking System criteria.
+      <div className="w-full min-w-0">
+        <div className="text-xs font-medium text-[#6B7280] mb-1">Workspace / ATS Resume Analyzer</div>
+        <h1 className="text-2xl font-bold text-[#111827]">ATS Resume Analyzer</h1>
+        <p className="text-sm text-[#4B5563] mt-0.5">
+          Benchmark your resume against Applicant Tracking System criteria and receive concrete section rewrites.
         </p>
       </div>
 
-      {/* Top Row: Upload/Select Card (lg:col-span-5) + ATS Score & Section Breakdown (lg:col-span-7) */}
+      {/* Top Row: Input Panel + ATS Score & Section Breakdown */}
       <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        {/* Input Panel */}
-        <div className="lg:col-span-5 w-full min-w-0 rounded-2xl bg-[#111827]/75 backdrop-blur-xl border border-white/10 p-5 flex flex-col justify-between gap-4">
+        <div className="lg:col-span-5 w-full min-w-0 rounded-xl bg-white border border-[#E2E8F0] p-5 shadow-soft flex flex-col justify-between gap-4">
           <div className="space-y-4">
-            <div className="inline-flex p-1 rounded-xl bg-[#090D16] border border-white/10 w-full">
+            <div className="inline-flex p-1 rounded-lg bg-[#F3F4F6] w-full">
               <button
                 type="button"
                 onClick={() => setSourceMode('saved')}
-                className={`flex-1 py-2 text-xs font-semibold rounded-lg transition-all flex items-center justify-center gap-1.5 ${
+                className={`flex-1 py-2 text-xs font-semibold rounded-md transition-all flex items-center justify-center gap-1.5 ${
                   sourceMode === 'saved'
-                    ? 'bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 shadow-sm'
-                    : 'text-slate-400 hover:text-white'
+                    ? 'bg-white text-[#0F766E] shadow-soft'
+                    : 'text-[#4B5563] hover:text-[#111827]'
                 }`}
               >
                 <FileText className="w-3.5 h-3.5" />
@@ -153,10 +148,10 @@ export default function AnalyzerPage() {
               <button
                 type="button"
                 onClick={() => setSourceMode('pdf')}
-                className={`flex-1 py-2 text-xs font-semibold rounded-lg transition-all flex items-center justify-center gap-1.5 ${
+                className={`flex-1 py-2 text-xs font-semibold rounded-md transition-all flex items-center justify-center gap-1.5 ${
                   sourceMode === 'pdf'
-                    ? 'bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 shadow-sm'
-                    : 'text-slate-400 hover:text-white'
+                    ? 'bg-white text-[#0F766E] shadow-soft'
+                    : 'text-[#4B5563] hover:text-[#111827]'
                 }`}
               >
                 <Upload className="w-3.5 h-3.5" />
@@ -165,15 +160,15 @@ export default function AnalyzerPage() {
             </div>
 
             {sourceMode === 'saved' ? (
-              <div className="space-y-2">
-                <label className="block text-xs font-semibold text-slate-300">Selected Resume</label>
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium text-[#111827]">Selected Resume</label>
                 {resumes.length > 0 ? (
                   <select
                     onChange={(e) => {
                       const found = resumes.find((r) => r.id === e.target.value);
                       if (found) selectResume(found);
                     }}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-white/10 text-xs font-medium bg-[#090D16] text-white"
+                    className="w-full px-3 py-2 rounded-lg border border-[#E2E8F0] text-xs font-medium bg-white text-[#111827]"
                   >
                     {resumes.map((r) => (
                       <option key={r.id} value={r.id}>
@@ -182,22 +177,22 @@ export default function AnalyzerPage() {
                     ))}
                   </select>
                 ) : (
-                  <div className="rounded-xl bg-[#090D16] border border-white/10 p-3 text-xs text-slate-300">
-                    Using your current CV draft ({cvData.personalInfo?.fullName || 'Draft'}).
+                  <div className="rounded-lg bg-[#F7F9F8] border border-[#E2E8F0] p-3 text-xs text-[#4B5563]">
+                    Using your current CV draft ({cvData.personalInfo?.fullName || 'Your Name'}).
                   </div>
                 )}
               </div>
             ) : (
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                  Upload PDF Resume (pdfplumber)
+                <label className="block text-xs font-medium text-[#111827] mb-1.5">
+                  Upload PDF Resume
                 </label>
-                <label className="flex flex-col items-center justify-center border-2 border-dashed border-white/15 hover:border-emerald-400/60 rounded-2xl p-5 cursor-pointer bg-[#090D16]/60 hover:bg-emerald-500/10 transition-all text-center">
-                  <Upload className="w-6 h-6 text-emerald-400 mb-2" />
-                  <span className="text-xs font-semibold text-white truncate max-w-full">
+                <label className="flex flex-col items-center justify-center border border-dashed border-[#E2E8F0] hover:border-[#0F766E] rounded-xl p-5 cursor-pointer bg-[#F7F9F8] hover:bg-[#F0FDFA]/40 transition-colors text-center">
+                  <Upload className="w-5 h-5 text-[#0F766E] mb-2" />
+                  <span className="text-xs font-semibold text-[#111827] truncate max-w-full">
                     {selectedFile ? selectedFile.name : 'Click to choose a .pdf resume'}
                   </span>
-                  <span className="text-[11px] text-slate-400 mt-1">Text-based PDF up to 10MB</span>
+                  <span className="text-[11px] text-[#6B7280] mt-1">Text-based PDF up to 10MB</span>
                   <input
                     type="file"
                     accept=".pdf,application/pdf"
@@ -209,7 +204,7 @@ export default function AnalyzerPage() {
             )}
 
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+              <label className="block text-xs font-medium text-[#111827] mb-1.5">
                 Target Job Description (Optional)
               </label>
               <textarea
@@ -217,12 +212,12 @@ export default function AnalyzerPage() {
                 value={jobDescription}
                 onChange={(e) => setJobDescription(e.target.value)}
                 placeholder="Paste target job description for keyword gap & role-fit scoring..."
-                className="w-full px-3.5 py-2.5 rounded-xl border border-white/10 text-xs leading-relaxed bg-[#090D16] text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-500"
+                className="w-full px-3.5 py-2.5 rounded-lg border border-[#E2E8F0] text-xs leading-relaxed bg-white text-[#111827] placeholder:text-[#6B7280] focus:outline-none focus:border-[#0F766E]"
               />
             </div>
 
             {error && (
-              <div className="rounded-xl bg-rose-500/10 border border-rose-500/30 p-3 flex items-start gap-2 text-xs text-rose-300">
+              <div className="rounded-lg bg-rose-50 border border-rose-200 p-3 flex items-start gap-2 text-xs text-rose-700">
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{error}</span>
               </div>
@@ -233,12 +228,12 @@ export default function AnalyzerPage() {
             type="button"
             onClick={handleAnalyze}
             disabled={loading}
-            className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 text-sm font-bold shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 transition-all disabled:opacity-60"
+            className="w-full py-2.5 px-4 rounded-lg bg-[#0F766E] hover:bg-[#115E59] text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors disabled:opacity-60"
           >
             {loading ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                Running Deep ATS Audit...
+                Running ATS Audit...
               </>
             ) : (
               <>
@@ -249,61 +244,59 @@ export default function AnalyzerPage() {
           </button>
         </div>
 
-        {/* Top Right Summary + Breakdown (lg:col-span-7) */}
+        {/* Top Right Summary + Breakdown */}
         <div className="lg:col-span-7 w-full min-w-0 flex flex-col gap-6">
           {loading ? (
-            <div className="flex-1 rounded-2xl bg-[#111827]/75 border border-white/10 p-8 space-y-5 animate-pulse">
-              <div className="h-6 bg-white/10 rounded w-1/3" />
+            <div className="flex-1 rounded-xl bg-white border border-[#E2E8F0] p-8 space-y-5 animate-pulse shadow-soft">
+              <div className="h-6 bg-[#F3F4F6] rounded w-1/3" />
               <div className="grid grid-cols-2 gap-4">
-                <div className="h-28 bg-white/5 rounded-xl" />
-                <div className="h-28 bg-white/5 rounded-xl" />
-                <div className="h-28 bg-white/5 rounded-xl" />
-                <div className="h-28 bg-white/5 rounded-xl" />
+                <div className="h-28 bg-[#F7F9F8] rounded-xl" />
+                <div className="h-28 bg-[#F7F9F8] rounded-xl" />
+                <div className="h-28 bg-[#F7F9F8] rounded-xl" />
+                <div className="h-28 bg-[#F7F9F8] rounded-xl" />
               </div>
             </div>
           ) : result ? (
             <>
-              {/* Executive Verdict + Gauge */}
-              <div className="w-full min-w-0 rounded-2xl bg-[#111827]/75 backdrop-blur-xl border border-white/10 p-6 flex flex-col sm:flex-row items-center gap-6">
+              <div className="w-full min-w-0 rounded-xl bg-white border border-[#E2E8F0] p-6 shadow-soft flex flex-col sm:flex-row items-center gap-6">
                 <RadialScoreGauge score={result.overall_score} grade={result.grade} />
                 <div className="flex-1 min-w-0 text-center sm:text-left break-words">
-                  <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-400 mb-1">
+                  <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D97706] mb-1">
                     <Sparkles className="w-3.5 h-3.5" />
                     ATS Executive Verdict
                   </div>
-                  <h2 className="font-display text-xl font-bold text-white">
+                  <h2 className="text-xl font-bold text-[#111827]">
                     {result.overall_score >= 80
-                      ? 'Strong ATS-Ready Profile'
+                      ? 'Excellent — Strong ATS-Ready Profile'
                       : result.overall_score >= 60
-                      ? 'Solid Foundation — Needs Polish'
+                      ? 'Solid Foundation — Needs Targeted Polish'
                       : 'High Risk of ATS Filtering'}
                   </h2>
-                  <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">
+                  <p className="mt-1.5 text-sm text-[#4B5563] leading-relaxed">
                     {result.summary}
                   </p>
                 </div>
               </div>
 
-              {/* Section-by-Section Breakdown */}
-              <div className="w-full rounded-2xl bg-[#111827]/75 backdrop-blur-xl border border-white/10 p-6 flex-1">
-                <h3 className="font-display text-sm font-bold text-white uppercase tracking-wider mb-4">
+              <div className="w-full rounded-xl bg-white border border-[#E2E8F0] p-6 shadow-soft flex-1">
+                <h3 className="text-xs font-bold text-[#111827] uppercase tracking-wider mb-4">
                   Section-by-Section Breakdown
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {breakdownList.map(({ key, label, data }) => {
                     const s = data?.score ?? 0;
                     const barColor =
-                      s >= 80 ? 'bg-emerald-400' : s >= 60 ? 'bg-cyan-400' : 'bg-amber-400';
+                      s >= 80 ? 'bg-[#D97706]' : s >= 60 ? 'bg-[#0F766E]' : 'bg-amber-500';
                     return (
-                      <div key={key} className="rounded-xl border border-white/10 bg-[#090D16]/70 p-4">
-                        <div className="flex items-center justify-between text-xs font-bold text-white mb-2">
+                      <div key={key} className="min-w-0 rounded-xl border border-[#E2E8F0] bg-[#F7F9F8] p-4">
+                        <div className="flex items-center justify-between text-xs font-semibold text-[#111827] mb-2">
                           <span>{label}</span>
-                          <span className="text-emerald-300">{s}/100</span>
+                          <span className="text-[#D97706] font-bold">{s}/100</span>
                         </div>
-                        <div className="h-2 rounded-full bg-white/10 overflow-hidden mb-2.5">
+                        <div className="h-2 rounded-full bg-white border border-[#E2E8F0] overflow-hidden mb-2.5">
                           <div className={`h-full rounded-full ${barColor}`} style={{ width: `${s}%` }} />
                         </div>
-                        <p className="text-[11.5px] text-slate-400 leading-relaxed">
+                        <p className="text-[11.5px] text-[#4B5563] leading-relaxed">
                           {data?.feedback}
                         </p>
                       </div>
@@ -313,12 +306,12 @@ export default function AnalyzerPage() {
               </div>
             </>
           ) : (
-            <div className="flex-1 rounded-2xl bg-[#111827]/40 border border-dashed border-white/15 p-12 flex flex-col items-center justify-center text-center">
-              <div className="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-400/25 text-emerald-300 flex items-center justify-center mx-auto mb-3">
-                <Target className="w-6 h-6" />
+            <div className="flex-1 rounded-xl bg-white border border-dashed border-[#E2E8F0] p-12 flex flex-col items-center justify-center text-center shadow-soft">
+              <div className="w-11 h-11 rounded-xl bg-[#FEF3C7] text-[#D97706] flex items-center justify-center mx-auto mb-3">
+                <Target className="w-5 h-5" />
               </div>
-              <h3 className="font-display text-base font-bold text-white">No ATS Audit Run Yet</h3>
-              <p className="text-xs text-slate-400 mt-1">
+              <h3 className="text-base font-bold text-[#111827]">No ATS Audit Run Yet</h3>
+              <p className="text-xs text-[#6B7280] mt-1">
                 Select your saved CV or upload a PDF on the left to get an instant score breakdown, keyword audit, and concrete rewrites.
               </p>
             </div>
@@ -326,12 +319,12 @@ export default function AnalyzerPage() {
         </div>
       </div>
 
-      {/* Full-Width Strengths & Weaknesses Row */}
+      {/* Strengths & Weaknesses */}
       {result && !loading && (
         <>
           <div className="w-full grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="w-full rounded-2xl bg-[#111827]/75 border border-white/10 p-6 space-y-3">
-              <h3 className="font-display text-sm font-bold text-emerald-400 uppercase tracking-wider flex items-center gap-2">
+            <div className="w-full min-w-0 rounded-xl bg-white border border-[#E2E8F0] p-6 shadow-soft space-y-3">
+              <h3 className="text-xs font-bold text-[#D97706] uppercase tracking-wider flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4" />
                 Strengths
               </h3>
@@ -339,17 +332,17 @@ export default function AnalyzerPage() {
                 {(result.strengths || []).map((st, idx) => (
                   <div
                     key={idx}
-                    className="rounded-xl bg-emerald-500/10 border border-emerald-500/25 p-3.5"
+                    className="rounded-xl bg-[#FEF3C7] border border-[#FDE68A] p-3.5"
                   >
-                    <div className="text-xs font-bold text-emerald-300">{st.title}</div>
-                    <p className="text-xs text-emerald-100/80 mt-1 leading-relaxed">{st.detail}</p>
+                    <div className="text-xs font-bold text-[#D97706]">{st.title}</div>
+                    <p className="text-xs text-[#111827]/80 mt-1 leading-relaxed">{st.detail}</p>
                   </div>
                 ))}
               </div>
             </div>
 
-            <div className="w-full rounded-2xl bg-[#111827]/75 border border-white/10 p-6 space-y-3">
-              <h3 className="font-display text-sm font-bold text-rose-400 uppercase tracking-wider flex items-center gap-2">
+            <div className="w-full min-w-0 rounded-xl bg-white border border-[#E2E8F0] p-6 shadow-soft space-y-3">
+              <h3 className="text-xs font-bold text-rose-600 uppercase tracking-wider flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4" />
                 Weaknesses &amp; Red Flags
               </h3>
@@ -360,26 +353,22 @@ export default function AnalyzerPage() {
                     <div
                       key={idx}
                       className={`rounded-xl border p-3.5 ${
-                        high
-                          ? 'bg-rose-500/10 border-rose-500/30'
-                          : 'bg-amber-500/10 border-amber-500/30'
+                        high ? 'bg-rose-50 border-rose-200' : 'bg-amber-50 border-amber-200'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className={`text-xs font-bold ${high ? 'text-rose-300' : 'text-amber-300'}`}>
+                        <span className={`text-xs font-bold ${high ? 'text-rose-700' : 'text-amber-800'}`}>
                           {wk.title}
                         </span>
                         <span
                           className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
-                            high
-                              ? 'bg-rose-500/20 text-rose-300'
-                              : 'bg-amber-500/20 text-amber-300'
+                            high ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'
                           }`}
                         >
                           {wk.severity || 'medium'}
                         </span>
                       </div>
-                      <p className="text-xs mt-1 leading-relaxed text-slate-300">{wk.detail}</p>
+                      <p className="text-xs mt-1 leading-relaxed text-[#4B5563]">{wk.detail}</p>
                     </div>
                   );
                 })}
@@ -387,26 +376,26 @@ export default function AnalyzerPage() {
             </div>
           </div>
 
-          {/* Full-Width 3-Column Grid: Actionable Fixes & One-Click Suggestions */}
-          <div className="w-full rounded-2xl bg-[#111827]/75 border border-white/10 p-6 space-y-4">
-            <h3 className="font-display text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-              <Wrench className="w-4 h-4 text-cyan-400" />
+          {/* Full-Width 3-Column Grid: Actionable Fixes */}
+          <div className="w-full rounded-xl bg-white border border-[#E2E8F0] p-6 shadow-soft space-y-4">
+            <h3 className="text-xs font-bold text-[#111827] uppercase tracking-wider flex items-center gap-2">
+              <Wrench className="w-4 h-4 text-[#0F766E]" />
               Actionable Fixes &amp; One-Click Suggestions
             </h3>
             <div className="w-full grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
               {(result.actionable_fixes || []).map((fix, idx) => (
                 <div
                   key={idx}
-                  className="min-w-0 rounded-xl border border-white/10 bg-[#090D16]/70 p-4 flex flex-col justify-between gap-3 break-words"
+                  className="min-w-0 rounded-xl border border-[#E2E8F0] bg-[#F7F9F8] p-4 flex flex-col justify-between gap-3 break-words"
                 >
                   <div>
-                    <span className="inline-block px-2 py-0.5 rounded-md bg-cyan-500/20 text-cyan-300 text-[10px] font-bold uppercase tracking-wider mb-2">
+                    <span className="inline-block px-2 py-0.5 rounded-md bg-[#F0FDFA] text-[#0F766E] text-[10px] font-bold uppercase tracking-wider mb-2">
                       {fix.section}
                     </span>
-                    <div className="text-xs font-bold text-white">{fix.issue}</div>
-                    <p className="text-xs text-slate-400 mt-1 leading-relaxed">{fix.suggestion}</p>
+                    <div className="text-xs font-bold text-[#111827]">{fix.issue}</div>
+                    <p className="text-xs text-[#4B5563] mt-1 leading-relaxed">{fix.suggestion}</p>
                     {fix.example_rewrite && (
-                      <div className="mt-2.5 rounded-lg bg-black/40 border border-white/10 p-2.5 text-[11px] text-slate-200 italic">
+                      <div className="mt-2.5 rounded-lg bg-white border border-[#E2E8F0] p-2.5 text-[11px] text-[#111827] italic">
                         &ldquo;{fix.example_rewrite}&rdquo;
                       </div>
                     )}
@@ -415,11 +404,11 @@ export default function AnalyzerPage() {
                     <button
                       type="button"
                       onClick={() => copyFix(idx, fix.example_rewrite)}
-                      className="self-start inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.05] border border-white/10 hover:border-emerald-400/50 text-[11px] font-semibold text-emerald-300 transition-colors"
+                      className="self-start inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-[#E2E8F0] hover:border-[#0F766E] text-[11px] font-semibold text-[#0F766E] transition-colors"
                     >
                       {copiedIdx === idx ? (
                         <>
-                          <Check className="w-3.5 h-3.5 text-emerald-400" />
+                          <Check className="w-3.5 h-3.5 text-[#D97706]" />
                           Copied Rewrite
                         </>
                       ) : (

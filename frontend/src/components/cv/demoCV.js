@@ -3,146 +3,110 @@ export const DEMO_AVATAR_SVG =
   encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#065f46"/>
-      <stop offset="100%" stop-color="#0f766e"/>
+      <stop offset="0%" stop-color="#4338CA"/>
+      <stop offset="100%" stop-color="#3730A3"/>
     </linearGradient>
   </defs>
   <rect width="180" height="180" fill="url(#bg)"/>
-  <circle cx="90" cy="66" r="30" fill="#d1fae5"/>
-  <path d="M36 168c5-32 25-49 54-49s49 17 54 49" fill="#d1fae5"/>
+  <circle cx="90" cy="66" r="30" fill="#EEF2FF"/>
+  <path d="M36 168c5-32 25-49 54-49s49 17 54 49" fill="#EEF2FF"/>
 </svg>`);
 
 export const DEMO_CV_DATA = {
   personalInfo: {
-    fullName: 'Chioma Okafor',
-    jobTitle: 'Creative & Product Director',
-    email: 'chioma.okafor@careerpilot.ai',
-    phone: '+234 801 234 5678',
-    location: '14 Admiralty Way, Lekki Phase 1, Lagos',
-    linkedin: 'linkedin.com/in/chioma-okafor',
-    github: 'github.com/chioma-okafor',
-    website: 'chiomaokafor.design',
-    behance: 'behance.net/chiomaokafor',
-    dateOfBirth: '28/02/1991',
-    placeOfBirth: 'Enugu, Nigeria',
-    nationality: 'Nigerian',
-    drivingLicense: 'Class B',
+    fullName: 'Your Name',
+    jobTitle: 'Full-Stack AI Engineer',
+    email: 'your.name@example.com',
+    phone: '+1 (555) 234-5678',
+    location: 'San Francisco, CA',
+    linkedin: 'linkedin.com/in/yourname',
+    github: 'github.com/yourname',
+    website: 'yourname.dev',
+    behance: '',
+    dateOfBirth: '',
+    placeOfBirth: '',
+    nationality: '',
+    drivingLicense: '',
     photoUrl: DEMO_AVATAR_SVG,
   },
   summary:
-    'Award-winning Creative & Product Director with 9+ years leading brand identity, scalable design systems, and high-conversion digital product experiences. Directed cross-functional teams of 15+ designers and engineers across fintech and SaaS to reach 1M+ users and support $250M+ growth milestones.',
+    'Full-Stack AI Engineer with 6+ years architecting production LLM pipelines, scalable React interfaces, and distributed FastAPI microservices. Delivered RAG retrieval systems and automated evaluation harnesses serving 500K+ monthly active users with 99.9% uptime.',
   experience: [
     {
       id: 'demo-exp-1',
-      role: 'Creative Director',
-      company: 'Flutterwave',
-      location: 'Lagos',
-      startDate: 'May 2022',
+      role: 'Senior Full-Stack AI Engineer',
+      company: 'Nexus Tech',
+      location: 'San Francisco, CA',
+      startDate: 'May 2023',
       endDate: 'Present',
       current: true,
       bullets: [
-        'Lead creative team of 8 designers across brand, product UX, and growth marketing.',
-        'Directed global brand refresh reaching 1M+ merchants across 30+ countries.',
-        'Designed executive campaign assets for $250M Series D funding announcement.',
+        'Architected low-latency FastAPI inference gateway and hybrid vector search pipeline reducing p95 latency by 48%.',
+        'Built real-time React + TypeScript AI workspace supporting streaming citations and automated ATS resume scoring.',
+        'Mentored 5 engineers across backend API design, automated prompt regression testing, and CI/CD observability.',
       ],
     },
     {
       id: 'demo-exp-2',
-      role: 'Senior Product Designer',
-      company: 'Andela',
-      location: 'Lagos',
-      startDate: 'Jan 2019',
-      endDate: 'Apr 2022',
+      role: 'Full-Stack Software Engineer',
+      company: 'Apex Cloud Systems',
+      location: 'Remote',
+      startDate: 'Jan 2020',
+      endDate: 'Apr 2023',
       current: false,
       bullets: [
-        'Created unified visual identity system for global developer talent marketplace.',
-        'Produced 50+ multi-channel campaigns driving 300% increase in user engagement.',
-        'Partnered with product engineering to cut checkout drop-off by 28%.',
-      ],
-    },
-    {
-      id: 'demo-exp-3',
-      role: 'Lead Visual Designer',
-      company: 'Paystack Studio',
-      location: 'Lagos',
-      startDate: 'Jul 2016',
-      endDate: 'Dec 2018',
-      current: false,
-      bullets: [
-        'Spearheaded merchant onboarding UI redesign, boosting activation rates by 41%.',
-        'Established motion & typography guidelines adopted across 12 product squads.',
+        'Led migration from monolithic REST services to modular Python microservices backed by PostgreSQL and Redis.',
+        'Designed accessible React component library adopted across 8 product teams, cutting UI delivery time by 35%.',
       ],
     },
   ],
   projects: [
     {
       id: 'demo-proj-1',
-      name: 'AfroPay Design System',
-      techStack: 'Figma, React, Tailwind Tokens',
-      link: 'chiomaokafor.design/afropay',
-      description: 'Unified 140+ accessible UI components across web & mobile checkout flows, cutting dev handoff time by 45%.',
-      bullets: [],
-    },
-    {
-      id: 'demo-proj-2',
-      name: 'Motion Brand Kit',
-      techStack: 'After Effects, Lottie, Blender',
-      link: 'behance.net/chiomaokafor',
-      description: 'Interactive 3D motion guideline library adopted by 30+ regional product and marketing teams.',
+      name: 'Semantic Career Retrieval Engine',
+      techStack: 'Python, FastAPI, React, PostgreSQL',
+      link: 'github.com/yourname/career-engine',
+      description:
+        'Built an end-to-end document parser and structured LLM scoring pipeline processing 10K+ resumes per day.',
       bullets: [],
     },
   ],
   education: [
     {
       id: 'demo-edu-1',
-      degree: 'B.A. Visual Arts & Design',
-      school: 'University of Lagos',
-      location: 'Lagos',
-      startDate: 'Sep 2010',
-      graduationYear: 'Jun 2014',
+      degree: 'B.S. in Computer Science',
+      school: 'State University of Technology',
+      location: 'California',
+      startDate: 'Sep 2016',
+      graduationYear: 'May 2020',
       gpa: '3.9',
     },
   ],
   skills: [
     {
       id: 'demo-sk-1',
-      category: 'Design & Product',
+      category: 'Engineering & AI',
       items: [
-        { name: 'Figma & Design Systems', level: 5 },
-        { name: 'Adobe Creative Suite', level: 5 },
-        { name: 'Brand Strategy', level: 5 },
-        { name: 'Motion Design', level: 4 },
-      ],
-    },
-    {
-      id: 'demo-sk-2',
-      category: 'Frontend & Prototyping',
-      items: [
-        { name: 'React & Design Tokens', level: 4 },
-        { name: '3D Design (Blender)', level: 4 },
+        { name: 'Python & FastAPI', level: 5 },
+        { name: 'React & TypeScript', level: 5 },
+        { name: 'PostgreSQL & Supabase', level: 5 },
+        { name: 'LLM Orchestration', level: 4 },
+        { name: 'Tailwind CSS', level: 5 },
       ],
     },
   ],
   languages: [
     { id: 'demo-lang-1', name: 'English', level: 'Native' },
-    { id: 'demo-lang-2', name: 'French', level: 'Conversational' },
   ],
   certifications: [
     {
       id: 'demo-cert-1',
-      name: 'Google UX Design Leadership',
-      issuer: 'Coursera / Google',
-      year: '2023',
-    },
-    {
-      id: 'demo-cert-2',
-      name: 'Design Systems Architecture',
-      issuer: 'Figma Academy',
+      name: 'AWS Certified Solutions Architect',
+      issuer: 'Amazon Web Services',
       year: '2024',
     },
   ],
   highlights: [
-    'Featured Speaker at Africa Design Summit 2024 (2,500+ attendees)',
-    'Winner — Best FinTech Brand Identity Award 2023',
+    'Open-source contributor to Python async HTTP tooling (1.2K+ GitHub stars)',
   ],
 };

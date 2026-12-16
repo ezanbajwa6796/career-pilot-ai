@@ -11,16 +11,13 @@ import {
   Loader2,
   Eye,
   EyeOff,
-  ShieldCheck,
-  Sparkles,
-  ExternalLink,
-  Bot,
-  LayoutTemplate,
+  FileText,
+  Briefcase,
+  Check,
+  Shield,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import BrandLogo from '../components/BrandLogo';
-import { DEMO_CV_DATA } from '../components/cv/demoCV';
-import CVPreviewRenderer from '../components/cv/CVTemplates';
 
 export default function AuthPage() {
   const location = useLocation();
@@ -69,7 +66,6 @@ export default function AuthPage() {
           navigate('/dashboard', { replace: true });
           return;
         }
-        // Fallback: if Supabase created the user with email confirmation disabled, sign in immediately
         try {
           const signInData = await signInWithEmail(email.trim(), password);
           if (signInData?.session) {
@@ -78,7 +74,9 @@ export default function AuthPage() {
           }
         } catch (loginErr) {
           if (String(loginErr?.message || '').toLowerCase().includes('confirm')) {
-            setInfoMessage('Account created! Please confirm your email if required by your Supabase project settings.');
+            setInfoMessage(
+              'Account created! Please confirm your email if required by your Supabase project settings.'
+            );
             return;
           }
           throw loginErr;
@@ -110,240 +108,175 @@ export default function AuthPage() {
     }
   };
 
+  const ringRadius = 21;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCircumference * (1 - 0.94);
+
   return (
-    <div className="min-h-screen bg-[#060913] text-slate-100 relative overflow-hidden grid grid-cols-1 lg:grid-cols-12">
-      {/* Midnight Aurora Glows & Geometric Constellation Mesh */}
-      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
-        <div className="absolute -top-36 -left-36 w-[560px] h-[560px] rounded-full bg-emerald-500/15 blur-[140px]" />
-        <div className="absolute bottom-0 right-1/4 w-[540px] h-[540px] rounded-full bg-indigo-600/15 blur-[150px]" />
-        <div
-          className="absolute inset-0 opacity-25"
-          style={{
-            backgroundImage: 'radial-gradient(circle at 1px 1px, rgba(148,163,184,0.22) 1px, transparent 0)',
-            backgroundSize: '30px 30px',
-          }}
-        />
-        <svg className="absolute inset-0 w-full h-full opacity-15" viewBox="0 0 1200 800" fill="none">
-          <path d="M90 140 L310 210 L480 95 L720 260" stroke="url(#auroraLine)" strokeWidth="1" strokeDasharray="4 6" />
-          <path d="M140 620 L380 510 L620 650" stroke="url(#auroraLine)" strokeWidth="1" strokeDasharray="4 6" />
-          <circle cx="310" cy="210" r="3" fill="#10B981" />
-          <circle cx="480" cy="95" r="3" fill="#6366F1" />
-          <circle cx="380" cy="510" r="3" fill="#06B6D4" />
-          <defs>
-            <linearGradient id="auroraLine" x1="0" y1="0" x2="800" y2="600">
-              <stop stopColor="#10B981" />
-              <stop offset="1" stopColor="#6366F1" />
-            </linearGradient>
-          </defs>
-        </svg>
-      </div>
-
-      {/* LEFT SIDE (lg:col-span-7): Interactive Product Showcase */}
-      <div className="hidden lg:flex lg:col-span-7 relative z-10 flex-col justify-between p-10 xl:p-14 border-r border-white/10">
-        <div className="max-w-2xl">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-400/25 text-xs font-semibold text-emerald-300 mb-5">
-            <Sparkles className="w-3.5 h-3.5" />
-            Midnight Aurora &amp; Glass Studio
+    <div className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-2 bg-[#FFFFFF] text-[#111827]">
+      {/* LEFT SIDE (50%): Product Showcase on Warm Cool Alabaster + Subtle Architectural Grid */}
+      <div className="order-2 lg:order-1 bg-arch-grid border-t lg:border-t-0 lg:border-r border-[#E2E8F0] px-6 py-10 sm:px-12 lg:px-14 xl:px-20 flex flex-col justify-between gap-10">
+        <div className="max-w-lg mx-auto lg:mx-0 w-full">
+          <div className="mb-10 hidden lg:block">
+            <BrandLogo />
           </div>
-          <h1 className="font-display text-4xl xl:text-5xl font-extrabold tracking-tight text-white leading-[1.12]">
-            The All-in-One{' '}
-            <span className="bg-gradient-to-r from-emerald-400 via-cyan-300 to-indigo-400 bg-clip-text text-transparent">
-              AI Career Engine.
-            </span>
+
+          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#111827] leading-[1.15]">
+            Your career co-pilot, powered by AI.
           </h1>
-          <p className="mt-4 text-sm xl:text-base text-slate-300 leading-relaxed max-w-xl">
-            Craft resumes from 50+ bespoke templates, scan ATS compatibility, track real-time LinkedIn opportunities, and bridge skill gaps in one workspace.
+          <p className="mt-3 text-base text-[#4B5563] leading-relaxed">
+            Build ATS-optimized resumes, track applications, and land your next role.
           </p>
-        </div>
 
-        {/* 4 Floating Glassmorphic Bento Preview Cards */}
-        <div className="my-auto py-6 grid grid-cols-12 gap-4">
-          {/* Card 1: 50+ Designer Templates */}
-          <motion.div
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.05 }}
-            className="col-span-12 xl:col-span-7 rounded-2xl bg-slate-900/65 backdrop-blur-xl border border-white/10 p-4 shadow-2xl"
-          >
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2 text-xs font-bold text-white">
-                <LayoutTemplate className="w-4 h-4 text-emerald-400" />
-                50+ Designer Templates
-              </div>
-              <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/25 text-[10px] font-semibold text-emerald-300">
-                50 Unique Designs &bull; Photo &amp; ATS Compatible
-              </span>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2.5">
-              {['editorial-emerald-brush', 'modern', 'creative'].map((tplId) => (
-                <div
-                  key={tplId}
-                  className="h-32 rounded-xl overflow-hidden bg-slate-950/70 border border-white/10 flex justify-center pt-1.5 relative"
-                >
-                  <div
-                    className="origin-top pointer-events-none select-none"
-                    style={{ transform: 'scale(0.14)', width: '210mm', minHeight: '297mm' }}
-                  >
-                    <CVPreviewRenderer template={tplId} cvData={DEMO_CV_DATA} id={`auth-mini-${tplId}`} />
+          {/* Three Stacked White Preview Cards */}
+          <div className="mt-9 space-y-4">
+            {/* 1. AI CV Builder */}
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.25 }}
+              className="bg-white border border-[#E2E8F0] rounded-xl p-4 shadow-soft"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-8 h-8 rounded-lg bg-[#F0FDFA] text-[#0F766E] flex items-center justify-center shrink-0">
+                    <FileText className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-sm font-semibold text-[#111827] truncate">
+                      AI CV Builder — Full-Stack AI Engineer Resume
+                    </div>
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-[#4B5563]">
+                      <span className="px-2 py-0.5 rounded-md bg-[#F3F4F6]">Summary</span>
+                      <span>&bull;</span>
+                      <span className="px-2 py-0.5 rounded-md bg-[#F3F4F6]">Experience</span>
+                      <span>&bull;</span>
+                      <span className="px-2 py-0.5 rounded-md bg-[#F3F4F6]">Skills</span>
+                    </div>
                   </div>
                 </div>
-              ))}
-            </div>
-          </motion.div>
 
-          {/* Card 2: ATS Optimizer */}
-          <motion.div
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.12 }}
-            className="col-span-12 xl:col-span-5 rounded-2xl bg-slate-900/65 backdrop-blur-xl border border-white/10 p-4 shadow-2xl flex flex-col justify-between"
-          >
-            <div className="flex items-center gap-3">
-              <div className="relative w-14 h-14 flex items-center justify-center shrink-0">
-                <svg className="w-14 h-14 -rotate-90" viewBox="0 0 60 60">
-                  <circle cx="30" cy="30" r="24" fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="5" />
-                  <circle
-                    cx="30"
-                    cy="30"
-                    r="24"
-                    fill="none"
-                    stroke="#10B981"
-                    strokeWidth="5"
-                    strokeDasharray={150.8}
-                    strokeDashoffset={150.8 * 0.04}
-                    strokeLinecap="round"
-                  />
-                </svg>
-                <span className="absolute text-xs font-extrabold text-white">96%</span>
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-semibold shrink-0">
+                  <Check className="w-3 h-3" />
+                  Completed &amp; Formatted
+                </span>
               </div>
-              <div>
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-emerald-400">
-                  ATS Optimizer
+            </motion.div>
+
+            {/* 2. ATS Match Score (Warm Amber-Gold Ring) */}
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.25, delay: 0.06 }}
+              className="bg-white border border-[#E2E8F0] rounded-xl p-4 shadow-soft"
+            >
+              <div className="flex items-center gap-4">
+                <div className="relative w-14 h-14 flex items-center justify-center shrink-0">
+                  <svg className="w-14 h-14 -rotate-90" viewBox="0 0 52 52">
+                    <circle
+                      cx="26"
+                      cy="26"
+                      r={ringRadius}
+                      fill="none"
+                      stroke="#FEF3C7"
+                      strokeWidth="5"
+                    />
+                    <circle
+                      cx="26"
+                      cy="26"
+                      r={ringRadius}
+                      fill="none"
+                      stroke="#D97706"
+                      strokeWidth="5"
+                      strokeDasharray={ringCircumference}
+                      strokeDashoffset={ringOffset}
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                  <span className="absolute text-xs font-bold text-[#D97706]">94%</span>
                 </div>
-                <div className="text-sm font-bold text-white">96% ATS Score</div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-1.5 mt-3">
-              {['Keywords', 'Formatting', 'Impact', 'Experience'].map((item) => (
-                <div key={item} className="flex items-center gap-1.5 text-[11px] text-slate-300 bg-white/[0.04] rounded-lg px-2 py-1 border border-white/5">
-                  <CheckCircle2 className="w-3 h-3 text-emerald-400 shrink-0" />
-                  <span>{item}</span>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-sm font-semibold text-[#111827]">
+                      ATS Match Score: 94%
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full bg-[#FEF3C7] text-[#D97706] text-[11px] font-semibold">
+                      Excellent
+                    </span>
+                  </div>
+                  <p className="text-xs text-[#6B7280] mt-1">
+                    +14 Keywords Matched &bull; ATS Approved
+                  </p>
                 </div>
-              ))}
-            </div>
-          </motion.div>
-
-          {/* Card 3: Live LinkedIn Job Match */}
-          <motion.div
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
-            className="col-span-12 xl:col-span-7 rounded-2xl bg-slate-900/65 backdrop-blur-xl border border-white/10 p-4 shadow-2xl"
-          >
-            <div className="flex items-center justify-between gap-2 mb-2">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-[#0A66C2] text-white text-[10px] font-bold">
-                in LinkedIn
-              </span>
-              <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-[11px] font-bold text-emerald-300">
-                94% Match
-              </span>
-            </div>
-            <div className="text-sm font-bold text-white">
-              Senior Full-Stack AI Engineer
-            </div>
-            <div className="flex items-center justify-between gap-2 mt-2.5">
-              <div className="flex flex-wrap gap-1.5">
-                {['PyTorch', 'TypeScript', 'FastAPI'].map((tag) => (
-                  <span key={tag} className="px-2 py-0.5 rounded-md bg-white/[0.06] border border-white/10 text-[10px] text-slate-300">
-                    {tag}
-                  </span>
-                ))}
               </div>
-              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-cyan-300 shrink-0">
-                Apply directly on LinkedIn <ExternalLink className="w-3 h-3" />
-              </span>
-            </div>
-          </motion.div>
+            </motion.div>
 
-          {/* Card 4: AI Career Copilot */}
-          <motion.div
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.26 }}
-            className="col-span-12 xl:col-span-5 rounded-2xl bg-slate-900/65 backdrop-blur-xl border border-white/10 p-4 shadow-2xl flex flex-col justify-between"
-          >
-            <div className="flex items-center gap-2 text-xs font-bold text-indigo-300 mb-2">
-              <Bot className="w-4 h-4 text-emerald-400" />
-              AI Career Copilot
-            </div>
-            <div className="rounded-xl bg-[#060913]/80 border border-white/10 p-2.5 text-[11px] text-slate-300 leading-relaxed">
-              <span className="text-emerald-400 font-semibold">AI Rewrite:</span> &ldquo;Architected FastAPI microservices cutting p99 latency by 62% across 1M+ users.&rdquo;
-            </div>
-          </motion.div>
+            {/* 3. AI Job Finder */}
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.25, delay: 0.12 }}
+              className="bg-white border border-[#E2E8F0] rounded-xl p-4 shadow-soft"
+            >
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-start gap-2.5 min-w-0">
+                  <div className="w-8 h-8 rounded-lg bg-[#F3F4F6] text-[#111827] flex items-center justify-center shrink-0 mt-0.5">
+                    <Briefcase className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-xs font-medium text-[#6B7280]">
+                      AI Job Finder: 12 Matches Found
+                    </div>
+                    <div className="text-sm font-semibold text-[#111827] mt-0.5 flex flex-wrap items-center gap-2">
+                      <span>AI Engineer — Nexus Tech</span>
+                      <span className="px-2 py-0.5 rounded-full bg-[#FEF3C7] text-[#D97706] text-[11px] font-semibold">
+                        96% Match
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <span className="px-3 py-1.5 rounded-lg bg-[#0F766E] text-white text-xs font-semibold shrink-0">
+                  Apply Now
+                </span>
+              </div>
+            </motion.div>
+          </div>
         </div>
 
-        <div className="text-xs text-slate-500 flex items-center gap-4">
-          <span>Groq Real-Time Inference</span>
-          <span>&bull;</span>
-          <span>SerpApi LinkedIn + Google Jobs</span>
-          <span>&bull;</span>
-          <span>Supabase Cloud Sync</span>
+        <div className="max-w-lg mx-auto lg:mx-0 w-full text-xs text-[#6B7280]">
+          CareerPilot AI Workspace &bull; Precision tools for resume authoring and job matching
         </div>
       </div>
 
-      {/* RIGHT SIDE (lg:col-span-5): Glassmorphic Auth Card */}
-      <div className="lg:col-span-5 relative z-10 flex items-center justify-center p-6 sm:p-10">
-        <div className="w-full max-w-md bg-slate-900/70 backdrop-blur-xl border border-white/10 rounded-2xl p-7 sm:p-8 shadow-2xl">
+      {/* RIGHT SIDE (50%): Clean White Authentication Card */}
+      <div className="order-1 lg:order-2 bg-[#FFFFFF] px-6 py-10 sm:px-12 flex flex-col items-center justify-center">
+        <div className="w-full max-w-md mb-6 lg:hidden">
+          <BrandLogo />
+        </div>
+
+        <div className="w-full max-w-md bg-white border border-[#E2E8F0] rounded-xl p-7 sm:p-8 shadow-soft">
           <div className="mb-6">
-            <BrandLogo />
-            <h2 className="font-display text-2xl font-bold text-white mt-5">
-              {mode === 'login' ? 'Welcome Back' : 'Create Your Account'}
+            <h2 className="text-2xl font-bold text-[#111827] tracking-tight">
+              {mode === 'login' ? 'Welcome back' : 'Create your account'}
             </h2>
-            <p className="text-xs text-slate-400 mt-1">
+            <p className="text-sm text-[#6B7280] mt-1">
               {mode === 'login'
-                ? 'Sign in to continue to your AI Career Workspace.'
-                : 'Launch your CareerPilot AI workspace in seconds.'}
+                ? 'Sign in to your CareerPilot workspace'
+                : 'Start building ATS-ready resumes in your workspace'}
             </p>
           </div>
 
-          {/* Pill Tab Switcher */}
-          <div className="grid grid-cols-2 p-1 rounded-xl bg-[#060913] border border-white/10 mb-5">
-            <button
-              type="button"
-              onClick={() => toggleMode('login')}
-              className={`py-2 text-xs font-bold rounded-lg transition-all ${
-                mode === 'login'
-                  ? 'bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 shadow-md'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              Sign In
-            </button>
-            <button
-              type="button"
-              onClick={() => toggleMode('signup')}
-              className={`py-2 text-xs font-bold rounded-lg transition-all ${
-                mode === 'signup'
-                  ? 'bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 shadow-md'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              Create Account
-            </button>
-          </div>
-
           {error && (
-            <div className="mb-4 flex items-start gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-300">
-              <AlertCircle className="w-4 h-4 mt-0.5 shrink-0 text-rose-400" />
+            <div className="mb-4 flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700">
+              <AlertCircle className="w-4 h-4 mt-0.5 shrink-0 text-rose-600" />
               <span>{error}</span>
             </div>
           )}
 
           {infoMessage && (
-            <div className="mb-4 flex items-start gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-300">
-              <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0 text-emerald-400" />
+            <div className="mb-4 flex items-start gap-2 rounded-lg border border-teal-200 bg-[#F0FDFA] px-3.5 py-2.5 text-xs text-[#0F766E]">
+              <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0 text-[#0F766E]" />
               <span>{infoMessage}</span>
             </div>
           )}
@@ -351,62 +284,79 @@ export default function AuthPage() {
           <AnimatePresence mode="wait">
             <motion.form
               key={mode}
-              initial={{ opacity: 0, y: 6 }}
+              initial={{ opacity: 0, y: 4 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.16 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.14 }}
               onSubmit={handleSubmit}
               className="space-y-4"
             >
               {mode === 'signup' && (
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">Full Name</label>
+                  <label className="block text-xs font-medium text-[#111827] mb-1.5">
+                    Full Name
+                  </label>
                   <div className="relative">
-                    <User className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <User className="w-4 h-4 text-[#6B7280] absolute left-3.5 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
                       required
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
-                      placeholder="Mohib Ullah"
-                      className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-white/10 bg-[#060913]/90 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-500 transition-colors"
+                      placeholder="Your Name"
+                      className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-[#E2E8F0] bg-white text-sm text-[#111827] placeholder:text-[#6B7280]/70 focus:outline-none focus:border-[#0F766E] focus:ring-2 focus:ring-[#0F766E]/15 transition-all"
                     />
                   </div>
                 </div>
               )}
 
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1.5">Email Address</label>
+                <label className="block text-xs font-medium text-[#111827] mb-1.5">
+                  Email address
+                </label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Mail className="w-4 h-4 text-[#6B7280] absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="email"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@domain.com"
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-white/10 bg-[#060913]/90 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-500 transition-colors"
+                    placeholder="name@example.com"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-[#E2E8F0] bg-white text-sm text-[#111827] placeholder:text-[#6B7280]/70 focus:outline-none focus:border-[#0F766E] focus:ring-2 focus:ring-[#0F766E]/15 transition-all"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1.5">Password</label>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-xs font-medium text-[#111827]">
+                    Password
+                  </label>
+                  {mode === 'login' && (
+                    <button
+                      type="button"
+                      onClick={handleForgotPassword}
+                      className="text-xs font-medium text-[#0F766E] hover:text-[#115E59]"
+                    >
+                      Forgot password?
+                    </button>
+                  )}
+                </div>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Lock className="w-4 h-4 text-[#6B7280] absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type={showPassword ? 'text' : 'password'}
                     required
                     minLength={6}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Minimum 6 characters"
-                    className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-white/10 bg-[#060913]/90 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-500 transition-colors"
+                    placeholder="••••••••"
+                    className="w-full pl-10 pr-10 py-2.5 rounded-lg border border-[#E2E8F0] bg-white text-sm text-[#111827] placeholder:text-[#6B7280]/70 focus:outline-none focus:border-[#0F766E] focus:ring-2 focus:ring-[#0F766E]/15 transition-all"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((s) => !s)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6B7280] hover:text-[#111827]"
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -414,29 +364,20 @@ export default function AuthPage() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-between text-xs">
-                <label className="inline-flex items-center gap-2 text-slate-400 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={keepSignedIn}
-                    onChange={(e) => setKeepSignedIn(e.target.checked)}
-                    className="rounded border-white/20 bg-[#060913] text-emerald-500"
-                  />
-                  Keep me signed in
-                </label>
-                <button
-                  type="button"
-                  onClick={handleForgotPassword}
-                  className="text-emerald-400 hover:text-emerald-300 font-medium"
-                >
-                  Forgot Password?
-                </button>
-              </div>
+              <label className="inline-flex items-center gap-2 text-xs text-[#4B5563] cursor-pointer pt-0.5">
+                <input
+                  type="checkbox"
+                  checked={keepSignedIn}
+                  onChange={(e) => setKeepSignedIn(e.target.checked)}
+                  className="rounded border-[#E2E8F0] text-[#0F766E] focus:ring-[#0F766E]"
+                />
+                Keep me signed in on this device
+              </label>
 
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 text-sm font-bold shadow-lg shadow-emerald-500/25 transition-all disabled:opacity-60"
+                className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-[#0F766E] hover:bg-[#115E59] text-white text-sm font-semibold transition-colors disabled:opacity-60"
               >
                 {loading ? (
                   <>
@@ -445,7 +386,7 @@ export default function AuthPage() {
                   </>
                 ) : (
                   <>
-                    {mode === 'login' ? 'Sign In with AI Precision' : 'Create Account with AI Precision'}
+                    {mode === 'login' ? 'Sign in to Workspace' : 'Create Workspace Account'}
                     <ArrowRight className="w-4 h-4" />
                   </>
                 )}
@@ -453,9 +394,37 @@ export default function AuthPage() {
             </motion.form>
           </AnimatePresence>
 
-          <div className="mt-6 pt-4 border-t border-white/10 flex items-center justify-center gap-2 text-[11px] text-slate-400">
-            <ShieldCheck className="w-4 h-4 text-emerald-400" />
-            Protected by Supabase Auth &amp; AES-256
+          <div className="mt-6 pt-5 border-t border-[#E2E8F0] text-center space-y-3">
+            <div className="text-xs text-[#4B5563]">
+              {mode === 'login' ? (
+                <>
+                  Don&apos;t have an account?{' '}
+                  <button
+                    type="button"
+                    onClick={() => toggleMode('signup')}
+                    className="font-semibold text-[#0F766E] hover:text-[#115E59]"
+                  >
+                    Sign up for free
+                  </button>
+                </>
+              ) : (
+                <>
+                  Already have an account?{' '}
+                  <button
+                    type="button"
+                    onClick={() => toggleMode('login')}
+                    className="font-semibold text-[#0F766E] hover:text-[#115E59]"
+                  >
+                    Sign in to Workspace
+                  </button>
+                </>
+              )}
+            </div>
+
+            <div className="flex items-center justify-center gap-1.5 text-[11px] text-[#6B7280]">
+              <Shield className="w-3.5 h-3.5 text-[#0F766E]" />
+              <span>Secure authentication powered by Supabase Auth &bull; End-to-end encrypted</span>
+            </div>
           </div>
         </div>
       </div>
