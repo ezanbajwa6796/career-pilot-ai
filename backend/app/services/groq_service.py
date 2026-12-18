@@ -743,3 +743,53 @@ Return ONLY valid JSON:
         "cv_data": normalized_cv,
         "assistant_note": str(parsed.get("assistant_note") or "Generated custom AI layout and tailored CV structure.").strip(),
     }
+
+
+async def extract_skills_from_cv_text(cv_text: str) -> Dict[str, Any]:
+    """Extract candidate role and clean list of technical/domain skills from uploaded CV text."""
+    client = _get_groq_client()
+    prompt = f"""Extract the candidate's primary role/title and up to 16 distinct skills/technologies from this resume text.
+
+Resume Text:
+\"\"\"{cv_text[:5500]}\"\"\"
+
+Return ONLY valid JSON:
+{{
+  "detected_role": "Full-Stack AI Engineer",
+  "skills": ["Python", "React", "FastAPI"]
+}}"""
+
+    try:
+        raw = await _chat_completion_with_fallback(
+            client,
+            messages=[
+                {"role": "system", "content": "You output strictly valid JSON."},
+                {"role": "user", "content": prompt},
+            ],
+            temperature=0.15,
+            max_tokens=450,
+            prefer_json=True,
+        )
+        data = _safe_json_loads(raw)
+        skills = [str(s).strip() for s in (data.get("skills") or []) if str(s).strip()]
+        seen = set()
+        unique_skills: List[str] = []
+        for s in skills:
+            if s.lower() not in seen:
+                seen.add(s.lower())
+                unique_skills.append(s)
+        return {
+            "detected_role": str(data.get("detected_role") or "").strip(),
+            "skills": unique_skills[:18],
+        }
+    except Exception:
+        # Lightweight deterministic fallback if LLM call fails
+        role_match = re.search(
+            r"(?:Target Role|Job Title|Role|Title)\s*[:\-]\s*([^\n,|]{2,45})",
+            cv_text,
+            flags=re.IGNORECASE,
+        )
+        return {
+            "detected_role": role_match.group(1).strip() if role_match else "",
+            "skills": [],
+        }

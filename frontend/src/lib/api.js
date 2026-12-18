@@ -161,6 +161,34 @@ export const api = {
     return handleResponse(res);
   },
 
+  async parseRoadmapCV(file) {
+    const authHeaders = await getAuthHeaders();
+    const formData = new FormData();
+    formData.append('file', file);
+    const res = await fetch(`${API_BASE_URL}/api/skill-gap/parse-cv`, {
+      method: 'POST',
+      headers: authHeaders,
+      body: formData,
+    });
+    return handleResponse(res);
+  },
+
+  async generateRoadmapFromUpload(file, { target_role, job_description = '' }) {
+    const authHeaders = await getAuthHeaders();
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('target_role', target_role);
+    if (job_description) {
+      formData.append('job_description', job_description);
+    }
+    const res = await fetch(`${API_BASE_URL}/api/skill-gap/upload`, {
+      method: 'POST',
+      headers: authHeaders,
+      body: formData,
+    });
+    return handleResponse(res);
+  },
+
   async sendChatMessage(payload) {
     const authHeaders = await getAuthHeaders();
     const res = await fetch(`${API_BASE_URL}/api/chat`, {

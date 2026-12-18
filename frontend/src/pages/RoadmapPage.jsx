@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Map,
   Sparkles,
@@ -14,6 +14,10 @@ import {
   Clock,
   Rocket,
   AlertCircle,
+  FileText,
+  Upload,
+  X,
+  RefreshCw,
 } from 'lucide-react';
 import { api } from '../lib/api';
 import { extractFlatSkills } from '../lib/defaultCV';
@@ -54,6 +58,8 @@ function ResourceBadge({ res }) {
 
 export default function RoadmapPage() {
   const {
+    resumes,
+    activeResumeId,
     cvData,
     roadmaps,
     activeRoadmap,
@@ -64,6 +70,14 @@ export default function RoadmapPage() {
     deleteRoadmap,
   } = useCareer();
 
+  const [cvSource, setCvSource] = useState('built'); // 'built' | 'upload'
+  const [selectedBuiltId, setSelectedBuiltId] = useState(() => activeResumeId || '__draft__');
+  const [uploadedFile, setUploadedFile] = useState(null);
+  const [parsedUpload, setParsedUpload] = useState(null); // { filename, cv_text, detected_role, detected_skills }
+  const [parsingUpload, setParsingUpload] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+  const fileInputRef = useRef(null);
+
   const [roleInput, setRoleInput] = useState(targetRole || '');
   const [jdInput, setJdInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -71,7 +85,70 @@ export default function RoadmapPage() {
   const [error, setError] = useState('');
   const [saveToast, setSaveToast] = useState('');
 
-  const currentSkills = extractFlatSkills(cvData);
+  useEffect(() => {
+    if (activeResumeId && selectedBuiltId === '__draft__' && resumes.some((r) => r.id === activeResumeId)) {
+      setSelectedBuiltId(activeResumeId);
+    }
+  }, [activeResumeId, resumes, selectedBuiltId]);
+
+  const selectedBuiltCv = useMemo(() => {
+    if (selectedBuiltId === '__draft__') return cvData;
+    const found = resumes.find((r) => r.id === selectedBuiltId);
+    return found?.cv_data || cvData;
+  }, [selectedBuiltId, resumes, cvData]);
+
+  const builtSkills = useMemo(() => extractFlatSkills(selectedBuiltCv), [selectedBuiltCv]);
+
+  const activeSkills =
+    cvSource === 'upload' ? parsedUpload?.detected_skills || [] : builtSkills;
+
+  const processSelectedFile = async (file) => {
+    if (!file) return;
+    const ext = file.name.toLowerCase();
+    if (!['.pdf', '.docx', '.doc', '.txt'].some((suffix) => ext.endsWith(suffix))) {
+      setError('Unsupported file format. Please upload a .pdf, .docx, .doc, or .txt resume.');
+      return;
+    }
+
+    setError('');
+    setUploadedFile(file);
+    setParsingUpload(true);
+    try {
+      const parsed = await api.parseRoadmapCV(file);
+      setParsedUpload(parsed);
+      if (!roleInput.trim() && parsed?.detected_role) {
+        setRoleInput(parsed.detected_role);
+      }
+    } catch (err) {
+      setParsedUpload(null);
+      setError(err.message || 'Could not parse the uploaded CV file.');
+    } finally {
+      setParsingUpload(false);
+    }
+  };
+
+  const handleFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      processSelectedFile(file);
+    }
+    e.target.value = '';
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer?.files?.[0];
+    if (file) {
+      processSelectedFile(file);
+    }
+  };
+
+  const clearUploadedCV = () => {
+    setUploadedFile(null);
+    setParsedUpload(null);
+    setError('');
+  };
 
   const handleGenerate = async (e) => {
     e.preventDefault();
@@ -79,16 +156,38 @@ export default function RoadmapPage() {
       setError('Please enter a Target Job Role (e.g. Full-Stack AI Engineer).');
       return;
     }
+    if (cvSource === 'upload' && !uploadedFile) {
+      setError('Please upload your CV file (PDF/DOCX/TXT) or switch to "Use Built CV".');
+      return;
+    }
+
     setError('');
     setSaveToast('');
     setLoading(true);
     try {
-      const res = await api.generateRoadmap({
-        target_role: roleInput.trim(),
-        job_description: jdInput.trim() || null,
-        current_skills: currentSkills,
-        cv_data: cvData,
-      });
+      let res;
+      if (cvSource === 'upload') {
+        if (parsedUpload?.cv_text) {
+          res = await api.generateRoadmap({
+            target_role: roleInput.trim(),
+            job_description: jdInput.trim() || null,
+            current_skills: parsedUpload.detected_skills || [],
+            cv_text: parsedUpload.cv_text,
+          });
+        } else {
+          res = await api.generateRoadmapFromUpload(uploadedFile, {
+            target_role: roleInput.trim(),
+            job_description: jdInput.trim(),
+          });
+        }
+      } else {
+        res = await api.generateRoadmap({
+          target_role: roleInput.trim(),
+          job_description: jdInput.trim() || null,
+          current_skills: builtSkills,
+          cv_data: selectedBuiltCv,
+        });
+      }
       setTargetRole(res.target_role);
       setActiveRoadmap(res);
     } catch (err) {
@@ -119,12 +218,12 @@ export default function RoadmapPage() {
     <div className="w-full max-w-none space-y-6">
       <div className="w-full min-w-0 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="min-w-0">
-          <div className="text-xs font-medium text-[#6B7280] mb-1">Workspace / Skill Roadmap</div>
+          <div className="text-xs font-medium text-[#6B7280] mb-1">Workspace / Skill Gap Analyzer</div>
           <h1 className="text-2xl font-bold text-[#111827]">
             Skill Gap Analyzer &amp; Learning Roadmap
           </h1>
           <p className="text-sm text-[#4B5563] mt-0.5">
-            Compare your CV against any target role and get a week-by-week timeline with curated learning resources.
+            Compare your built or uploaded CV against any target role to uncover missing skills and follow a week-by-week learning plan.
           </p>
         </div>
 
@@ -149,6 +248,7 @@ export default function RoadmapPage() {
             </select>
             {activeRoadmap?.id && (
               <button
+                type="button"
                 onClick={() => deleteRoadmap(activeRoadmap.id)}
                 title="Delete saved roadmap"
                 className="p-2 rounded-lg border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100"
@@ -162,10 +262,218 @@ export default function RoadmapPage() {
 
       <form
         onSubmit={handleGenerate}
-        className="rounded-xl bg-white border border-[#E2E8F0] p-5 shadow-soft space-y-4"
+        className="rounded-xl bg-white border border-[#E2E8F0] p-5 shadow-soft space-y-5"
       >
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <div className="lg:col-span-5 min-w-0 space-y-3">
+        {/* Dual CV Source Segmented Switcher */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#E2E8F0]">
+          <div>
+            <div className="text-xs font-semibold text-[#111827]">Select Resume Source</div>
+            <p className="text-[11px] text-[#6B7280] mt-0.5">
+              Analyze skills directly from your CareerPilot AI CV or upload a previously built resume.
+            </p>
+          </div>
+          <div className="inline-flex p-1 rounded-lg bg-[#F3F4F6] border border-[#E2E8F0] shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                setCvSource('built');
+                setError('');
+              }}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-semibold transition-all ${
+                cvSource === 'built'
+                  ? 'bg-white text-[#0F766E] shadow-soft'
+                  : 'text-[#4B5563] hover:text-[#111827]'
+              }`}
+            >
+              <FileText className="w-3.5 h-3.5" />
+              Use Built CV
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setCvSource('upload');
+                setError('');
+              }}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-semibold transition-all ${
+                cvSource === 'upload'
+                  ? 'bg-white text-[#0F766E] shadow-soft'
+                  : 'text-[#4B5563] hover:text-[#111827]'
+              }`}
+            >
+              <Upload className="w-3.5 h-3.5" />
+              Upload Your CV
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          {/* Left Column: Selected CV Source + Skills Preview + Target Role */}
+          <div className="lg:col-span-5 min-w-0 space-y-4">
+            {cvSource === 'built' ? (
+              <div className="rounded-lg bg-[#F7F9F8] border border-[#E2E8F0] p-3.5 space-y-3">
+                <div>
+                  <label className="block text-xs font-semibold text-[#111827] mb-1.5">
+                    Choose Built / Saved CV
+                  </label>
+                  <select
+                    value={selectedBuiltId}
+                    onChange={(e) => {
+                      const nextId = e.target.value;
+                      setSelectedBuiltId(nextId);
+                      const row = resumes.find((r) => r.id === nextId);
+                      const nextTitle = row?.cv_data?.personalInfo?.jobTitle || cvData?.personalInfo?.jobTitle;
+                      if (!roleInput.trim() && nextTitle) {
+                        setRoleInput(nextTitle);
+                      }
+                    }}
+                    className="w-full px-3 py-2 rounded-lg border border-[#E2E8F0] bg-white text-xs font-medium text-[#111827] focus:outline-none focus:border-[#0F766E]"
+                  >
+                    <option value="__draft__">
+                      Active CV Builder Draft ({cvData?.personalInfo?.jobTitle || 'Current Workspace CV'})
+                    </option>
+                    {resumes.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.title || 'Saved CV'}{' '}
+                        {r.cv_data?.personalInfo?.jobTitle ? `— ${r.cv_data.personalInfo.jobTitle}` : ''}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <div className="text-[11px] font-semibold text-[#111827] mb-1.5">
+                    Auto-Detected CV Skills ({activeSkills.length})
+                  </div>
+                  {activeSkills.length > 0 ? (
+                    <div className="flex flex-wrap gap-1.5">
+                      {activeSkills.slice(0, 12).map((sk, i) => (
+                        <span
+                          key={i}
+                          className="px-2 py-0.5 rounded-full bg-white border border-[#E2E8F0] text-[10.5px] font-medium text-[#4B5563]"
+                        >
+                          {sk}
+                        </span>
+                      ))}
+                      {activeSkills.length > 12 && (
+                        <span className="text-[10.5px] text-[#6B7280] self-center">
+                          +{activeSkills.length - 12} more
+                        </span>
+                      )}
+                    </div>
+                  ) : (
+                    <p className="text-[11px] text-[#6B7280]">
+                      No skills found on this built CV yet. Add skills in AI CV Builder or upload a resume.
+                    </p>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="rounded-lg bg-[#F7F9F8] border border-[#E2E8F0] p-3.5 space-y-3">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".pdf,.docx,.doc,.txt"
+                  onChange={handleFileChange}
+                  className="hidden"
+                />
+
+                {!uploadedFile ? (
+                  <div
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      setIsDragging(true);
+                    }}
+                    onDragLeave={() => setIsDragging(false)}
+                    onDrop={handleDrop}
+                    onClick={() => fileInputRef.current?.click()}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') fileInputRef.current?.click();
+                    }}
+                    className={`cursor-pointer rounded-lg border-2 border-dashed p-5 text-center transition-colors ${
+                      isDragging
+                        ? 'border-[#0F766E] bg-[#F0FDFA]'
+                        : 'border-[#CBD5E1] bg-white hover:border-[#0F766E] hover:bg-[#F0FDFA]/40'
+                    }`}
+                  >
+                    <div className="w-9 h-9 rounded-lg bg-[#F0FDFA] text-[#0F766E] flex items-center justify-center mx-auto mb-2">
+                      <Upload className="w-4 h-4" />
+                    </div>
+                    <div className="text-xs font-semibold text-[#111827]">
+                      Drop your previously built CV here, or click to browse
+                    </div>
+                    <div className="text-[11px] text-[#6B7280] mt-1">
+                      Supports PDF, DOCX, DOC, or TXT files
+                    </div>
+                  </div>
+                ) : (
+                  <div className="rounded-lg bg-white border border-[#E2E8F0] p-3 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <div className="w-7 h-7 rounded-md bg-[#F0FDFA] text-[#0F766E] flex items-center justify-center shrink-0">
+                          {parsingUpload ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <FileText className="w-3.5 h-3.5" />
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-xs font-semibold text-[#111827] truncate">
+                            {uploadedFile.name}
+                          </div>
+                          <div className="text-[10.5px] text-[#6B7280]">
+                            {parsingUpload
+                              ? 'Extracting skills and experience...'
+                              : `${activeSkills.length} skills extracted`}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => fileInputRef.current?.click()}
+                          title="Replace CV file"
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-[#E2E8F0] bg-[#F7F9F8] hover:bg-[#F3F4F6] text-[11px] font-medium text-[#4B5563]"
+                        >
+                          <RefreshCw className="w-3 h-3" />
+                          Replace
+                        </button>
+                        <button
+                          type="button"
+                          onClick={clearUploadedCV}
+                          title="Clear uploaded file"
+                          aria-label="Clear uploaded file"
+                          className="p-1 rounded-md border border-[#E2E8F0] text-[#6B7280] hover:text-rose-600 hover:bg-rose-50"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {!parsingUpload && activeSkills.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5 pt-1 border-t border-[#E2E8F0]">
+                        {activeSkills.slice(0, 12).map((sk, i) => (
+                          <span
+                            key={i}
+                            className="px-2 py-0.5 rounded-full bg-[#F0FDFA] border border-teal-200 text-[10.5px] font-medium text-[#0F766E]"
+                          >
+                            {sk}
+                          </span>
+                        ))}
+                        {activeSkills.length > 12 && (
+                          <span className="text-[10.5px] text-[#6B7280] self-center">
+                            +{activeSkills.length - 12} more
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
             <div>
               <label className="block text-xs font-medium text-[#111827] mb-1.5">
                 Target Job Role
@@ -178,46 +486,20 @@ export default function RoadmapPage() {
                 className="w-full px-3.5 py-2.5 rounded-lg border border-[#E2E8F0] bg-white text-xs text-[#111827] placeholder:text-[#6B7280] focus:outline-none focus:border-[#0F766E]"
               />
             </div>
-
-            <div className="rounded-lg bg-[#F7F9F8] border border-[#E2E8F0] p-3">
-              <div className="text-[11px] font-semibold text-[#111827] mb-1.5">
-                Detected CV Skills ({currentSkills.length})
-              </div>
-              {currentSkills.length > 0 ? (
-                <div className="flex flex-wrap gap-1.5">
-                  {currentSkills.slice(0, 12).map((sk, i) => (
-                    <span
-                      key={i}
-                      className="px-2 py-0.5 rounded-full bg-white border border-[#E2E8F0] text-[10.5px] font-medium text-[#4B5563]"
-                    >
-                      {sk}
-                    </span>
-                  ))}
-                  {currentSkills.length > 12 && (
-                    <span className="text-[10.5px] text-[#6B7280]">
-                      +{currentSkills.length - 12} more
-                    </span>
-                  )}
-                </div>
-              ) : (
-                <p className="text-[11px] text-[#6B7280]">
-                  Add skills in the CV Builder or enter your target role to benchmark from scratch.
-                </p>
-              )}
-            </div>
           </div>
 
+          {/* Right Column: Job Description + Analyze CTA */}
           <div className="lg:col-span-7 min-w-0 flex flex-col justify-between gap-3">
-            <div>
+            <div className="flex-1 flex flex-col">
               <label className="block text-xs font-medium text-[#111827] mb-1.5">
                 Paste Target Job Description (Optional)
               </label>
               <textarea
-                rows={4}
+                rows={6}
                 value={jdInput}
                 onChange={(e) => setJdInput(e.target.value)}
-                placeholder="Paste a real job posting to tailor the skill-gap comparison and weekly projects..."
-                className="w-full px-3.5 py-2.5 rounded-lg border border-[#E2E8F0] bg-white text-xs text-[#111827] placeholder:text-[#6B7280] focus:outline-none focus:border-[#0F766E]"
+                placeholder="Paste a real job posting to tailor the skill-gap comparison, priority gaps, and weekly learning projects..."
+                className="w-full flex-1 px-3.5 py-2.5 rounded-lg border border-[#E2E8F0] bg-white text-xs text-[#111827] placeholder:text-[#6B7280] focus:outline-none focus:border-[#0F766E]"
               />
             </div>
 
@@ -235,7 +517,7 @@ export default function RoadmapPage() {
               )}
               <button
                 type="submit"
-                disabled={loading}
+                disabled={loading || parsingUpload}
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#0F766E] hover:bg-[#115E59] text-white text-xs font-semibold transition-colors disabled:opacity-60"
               >
                 {loading ? (
@@ -246,7 +528,7 @@ export default function RoadmapPage() {
                 ) : (
                   <>
                     <Sparkles className="w-4 h-4" />
-                    Generate Skill Roadmap
+                    Analyze Skill Gap
                   </>
                 )}
               </button>
@@ -302,7 +584,7 @@ export default function RoadmapPage() {
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div className="rounded-xl bg-white border border-[#E2E8F0] p-6 shadow-soft">
-              <h3 className="text-xs font-bold text-[#D97706] uppercase tracking-wider flex items-center gap-2 mb-4">
+              <h3 className="text-xs font-bold text-[#0F766E] uppercase tracking-wider flex items-center gap-2 mb-4">
                 <CheckCircle2 className="w-4 h-4" />
                 Matched Skills ({matchedSkills.length})
               </h3>
@@ -311,7 +593,7 @@ export default function RoadmapPage() {
                   matchedSkills.map((sk, idx) => (
                     <span
                       key={idx}
-                      className="px-3 py-1 rounded-full bg-[#FEF3C7] border border-[#FDE68A] text-[#D97706] text-xs font-semibold"
+                      className="px-3 py-1 rounded-full bg-[#F0FDFA] border border-teal-200 text-[#0F766E] text-xs font-semibold"
                     >
                       {sk}
                     </span>
@@ -325,9 +607,9 @@ export default function RoadmapPage() {
             </div>
 
             <div className="rounded-xl bg-white border border-[#E2E8F0] p-6 shadow-soft">
-              <h3 className="text-xs font-bold text-amber-700 uppercase tracking-wider flex items-center gap-2 mb-4">
+              <h3 className="text-xs font-bold text-[#D97706] uppercase tracking-wider flex items-center gap-2 mb-4">
                 <AlertTriangle className="w-4 h-4" />
-                Missing Skills / Skill Gap ({(activeRoadmap.missing_skills || []).length})
+                Missing Critical Skills ({(activeRoadmap.missing_skills || []).length})
               </h3>
               <div className="flex flex-wrap gap-2">
                 {(activeRoadmap.missing_skills || []).map((item, idx) => {
@@ -335,15 +617,15 @@ export default function RoadmapPage() {
                   const priority = typeof item === 'string' ? 'high' : item.priority;
                   const pillClass =
                     priority === 'critical'
-                      ? 'bg-rose-50 border-rose-200 text-rose-700'
-                      : 'bg-amber-50 border-amber-200 text-amber-800';
+                      ? 'bg-[#FEF3C7] border-[#FDE68A] text-[#D97706]'
+                      : 'bg-[#FEF3C7]/60 border-[#FDE68A] text-[#B45309]';
                   return (
                     <span
                       key={idx}
                       title={typeof item === 'object' ? item.reason : ''}
                       className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-semibold ${pillClass}`}
                     >
-                      {skillName}
+                      + {skillName}
                       <span className="text-[10px] uppercase opacity-75">({priority})</span>
                     </span>
                   );
@@ -355,7 +637,7 @@ export default function RoadmapPage() {
           <div className="space-y-4">
             <h3 className="text-base font-bold text-[#111827] flex items-center gap-2">
               <Map className="w-5 h-5 text-[#0F766E]" />
-              Interactive Weekly Learning Timeline
+              Recommended Learning Steps
             </h3>
 
             <div className="relative space-y-4 border-l-2 border-[#E2E8F0] pl-5 ml-2">
@@ -442,10 +724,10 @@ export default function RoadmapPage() {
             <Map className="w-5 h-5" />
           </div>
           <h3 className="text-base font-bold text-[#111827]">
-            Generate Your Personalized Skill Roadmap
+            Analyze Your Skill Gap
           </h3>
           <p className="text-xs text-[#6B7280] mt-1 max-w-md mx-auto">
-            Enter a target job role above to compare against your CV skills, identify missing competencies, and receive weekly milestones with real learning links.
+            Select your built CV or upload an existing resume above, enter your target role, and click &ldquo;Analyze Skill Gap&rdquo; to uncover missing skills and weekly steps.
           </p>
         </div>
       )}

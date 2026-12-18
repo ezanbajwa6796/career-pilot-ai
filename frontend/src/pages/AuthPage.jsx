@@ -11,13 +11,22 @@ import {
   Loader2,
   Eye,
   EyeOff,
-  FileText,
-  Briefcase,
   Check,
-  Shield,
+  Sparkles,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { setKeepSignedInPreference } from '../lib/supabase';
 import BrandLogo from '../components/BrandLogo';
+
+const LOCAL_WORKSPACE_BG = '/login-bg.jpg';
+const FALLBACK_WORKSPACE_BG =
+  'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1920&q=80';
+
+const HERO_BULLETS = [
+  { title: 'AI CV Builder', desc: 'Full-Stack AI Engineer (Completed & Formatted)' },
+  { title: 'ATS Match Score: 94%', desc: 'High compatibility & approval' },
+  { title: 'AI Job Finder', desc: '12 matches with immediate application' },
+];
 
 export default function AuthPage() {
   const location = useLocation();
@@ -56,6 +65,8 @@ export default function AuthPage() {
     setError('');
     setInfoMessage('');
     setLoading(true);
+    setKeepSignedInPreference(keepSignedIn);
+
     try {
       if (mode === 'signup') {
         if (password.length < 6) {
@@ -108,324 +119,260 @@ export default function AuthPage() {
     }
   };
 
-  const ringRadius = 21;
-  const ringCircumference = 2 * Math.PI * ringRadius;
-  const ringOffset = ringCircumference * (1 - 0.94);
-
   return (
-    <div className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-2 bg-[#FFFFFF] text-[#111827]">
-      {/* LEFT SIDE (50%): Product Showcase on Warm Cool Alabaster + Subtle Architectural Grid */}
-      <div className="order-2 lg:order-1 bg-arch-grid border-t lg:border-t-0 lg:border-r border-[#E2E8F0] px-6 py-10 sm:px-12 lg:px-14 xl:px-20 flex flex-col justify-between gap-10">
-        <div className="max-w-lg mx-auto lg:mx-0 w-full">
-          <div className="mb-10 hidden lg:block">
-            <BrandLogo />
-          </div>
+    <div className="relative min-h-screen w-full bg-[#1C2422] overflow-hidden flex flex-col">
+      {/* Full-Bleed Crisp Daylight Modern Office Photograph */}
+      <img
+        src={LOCAL_WORKSPACE_BG}
+        onError={(e) => {
+          if (e.currentTarget.src !== FALLBACK_WORKSPACE_BG) {
+            e.currentTarget.src = FALLBACK_WORKSPACE_BG;
+          }
+        }}
+        alt=""
+        aria-hidden="true"
+        className="absolute inset-0 w-full h-full object-cover object-center -scale-x-100 select-none pointer-events-none"
+      />
 
-          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#111827] leading-[1.15]">
-            Your career co-pilot, powered by AI.
-          </h1>
-          <p className="mt-3 text-base text-[#4B5563] leading-relaxed">
-            Build ATS-optimized resumes, analyze skill gaps, and land your next role.
-          </p>
+      {/* Subtle Dark Left-Edge Scrim Only (NO green/teal overlay over the background photo) */}
+      <div
+        aria-hidden="true"
+        className="hidden lg:block absolute inset-0 pointer-events-none"
+        style={{
+          background:
+            'linear-gradient(90deg, rgba(9, 14, 15, 0.84) 0%, rgba(9, 14, 15, 0.56) 24%, rgba(9, 14, 15, 0.16) 42%, rgba(0, 0, 0, 0) 56%)',
+        }}
+      />
+      <div
+        aria-hidden="true"
+        className="lg:hidden absolute inset-0 pointer-events-none bg-black/35"
+      />
 
-          {/* Three Stacked White Preview Cards */}
-          <div className="mt-9 space-y-4">
-            {/* 1. AI CV Builder */}
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.25 }}
-              className="bg-white border border-[#E2E8F0] rounded-xl p-4 shadow-soft"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-8 h-8 rounded-lg bg-[#F0FDFA] text-[#0F766E] flex items-center justify-center shrink-0">
-                    <FileText className="w-4 h-4" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-sm font-semibold text-[#111827] truncate">
-                      AI CV Builder — Full-Stack AI Engineer Resume
-                    </div>
-                    <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-[#4B5563]">
-                      <span className="px-2 py-0.5 rounded-md bg-[#F3F4F6]">Summary</span>
-                      <span>&bull;</span>
-                      <span className="px-2 py-0.5 rounded-md bg-[#F3F4F6]">Experience</span>
-                      <span>&bull;</span>
-                      <span className="px-2 py-0.5 rounded-md bg-[#F3F4F6]">Skills</span>
-                    </div>
-                  </div>
-                </div>
-
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-semibold shrink-0">
-                  <Check className="w-3 h-3" />
-                  Completed &amp; Formatted
-                </span>
-              </div>
-            </motion.div>
-
-            {/* 2. ATS Match Score (Warm Amber-Gold Ring) */}
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.25, delay: 0.06 }}
-              className="bg-white border border-[#E2E8F0] rounded-xl p-4 shadow-soft"
-            >
-              <div className="flex items-center gap-4">
-                <div className="relative w-14 h-14 flex items-center justify-center shrink-0">
-                  <svg className="w-14 h-14 -rotate-90" viewBox="0 0 52 52">
-                    <circle
-                      cx="26"
-                      cy="26"
-                      r={ringRadius}
-                      fill="none"
-                      stroke="#FEF3C7"
-                      strokeWidth="5"
-                    />
-                    <circle
-                      cx="26"
-                      cy="26"
-                      r={ringRadius}
-                      fill="none"
-                      stroke="#D97706"
-                      strokeWidth="5"
-                      strokeDasharray={ringCircumference}
-                      strokeDashoffset={ringOffset}
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                  <span className="absolute text-xs font-bold text-[#D97706]">94%</span>
-                </div>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-sm font-semibold text-[#111827]">
-                      ATS Match Score: 94%
-                    </span>
-                    <span className="px-2 py-0.5 rounded-full bg-[#FEF3C7] text-[#D97706] text-[11px] font-semibold">
-                      Excellent
-                    </span>
-                  </div>
-                  <p className="text-xs text-[#6B7280] mt-1">
-                    +14 Keywords Matched &bull; ATS Approved
-                  </p>
-                </div>
-              </div>
-            </motion.div>
-
-            {/* 3. AI Job Finder */}
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.25, delay: 0.12 }}
-              className="bg-white border border-[#E2E8F0] rounded-xl p-4 shadow-soft"
-            >
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-start gap-2.5 min-w-0">
-                  <div className="w-8 h-8 rounded-lg bg-[#F3F4F6] text-[#111827] flex items-center justify-center shrink-0 mt-0.5">
-                    <Briefcase className="w-4 h-4" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-xs font-medium text-[#6B7280]">
-                      AI Job Finder: 12 Matches Found
-                    </div>
-                    <div className="text-sm font-semibold text-[#111827] mt-0.5 flex flex-wrap items-center gap-2">
-                      <span>AI Engineer — Nexus Tech</span>
-                      <span className="px-2 py-0.5 rounded-full bg-[#FEF3C7] text-[#D97706] text-[11px] font-semibold">
-                        96% Match
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                <span className="px-3 py-1.5 rounded-lg bg-[#0F766E] text-white text-xs font-semibold shrink-0">
-                  Apply Now
-                </span>
-              </div>
-            </motion.div>
-          </div>
+      {/* Page Shell */}
+      <div className="relative z-10 flex-1 w-full max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 py-7 lg:py-9 flex flex-col justify-between">
+        {/* Top-Left Brand Mark */}
+        <div className="flex items-center justify-between">
+          <BrandLogo variant="light" />
         </div>
 
-        <div className="max-w-lg mx-auto lg:mx-0 w-full text-xs text-[#6B7280]">
-          CareerPilot AI Workspace &bull; Precision tools for resume authoring and job matching
-        </div>
-      </div>
+        {/* Split-Screen Content */}
+        <div className="my-auto py-8 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+          {/* Left Hero Section (Desktop Showcase) */}
+          <div className="lg:col-span-6 xl:col-span-7 hidden lg:flex flex-col items-start text-white pr-4">
+            <span className="text-[11px] font-semibold tracking-[0.14em] uppercase text-[#5EEAD4]">
+              AI-POWERED CAREER GROWTH
+            </span>
 
-      {/* RIGHT SIDE (50%): Clean White Authentication Card */}
-      <div className="order-1 lg:order-2 bg-[#FFFFFF] px-6 py-10 sm:px-12 flex flex-col items-center justify-center">
-        <div className="w-full max-w-md mb-6 lg:hidden">
-          <BrandLogo />
-        </div>
+            <h1 className="mt-3 text-4xl xl:text-[46px] font-bold tracking-tight text-white leading-[1.1] max-w-lg">
+              Your career partner,
+              <br />
+              powered by AI.
+            </h1>
 
-        <div className="w-full max-w-md bg-white border border-[#E2E8F0] rounded-xl p-7 sm:p-8 shadow-soft">
-          <div className="mb-6">
-            <h2 className="text-2xl font-bold text-[#111827] tracking-tight">
-              {mode === 'login' ? 'Welcome back' : 'Create your account'}
-            </h2>
-            <p className="text-sm text-[#6B7280] mt-1">
-              {mode === 'login'
-                ? 'Sign in to your CareerPilot workspace'
-                : 'Start building ATS-ready resumes in your workspace'}
+            <p className="mt-4 text-[15px] text-white/85 leading-relaxed max-w-md">
+              Build ATS-optimized resumes, analyze skill gaps, and land your next role.
             </p>
+
+            <ul className="mt-7 space-y-2.5">
+              {HERO_BULLETS.map((item) => (
+                <li
+                  key={item.title}
+                  className="flex items-center gap-2.5 text-[13.5px] text-white/90"
+                >
+                  <Check className="w-4 h-4 text-[#5EEAD4] shrink-0 stroke-[2.5]" />
+                  <span>
+                    <strong className="font-semibold text-white">{item.title}</strong>
+                    <span className="text-white/75"> &mdash; {item.desc}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
           </div>
 
-          {error && (
-            <div className="mb-4 flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700">
-              <AlertCircle className="w-4 h-4 mt-0.5 shrink-0 text-rose-600" />
-              <span>{error}</span>
-            </div>
-          )}
+          {/* Right Floating Pure White Auth Card (Single Column Centered on Mobile) */}
+          <div className="lg:col-span-6 xl:col-span-5 flex justify-center lg:justify-end w-full">
+            <div className="w-full max-w-[410px] lg:mr-4 xl:mr-10 bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_22px_55px_rgba(15,23,42,0.18)] p-7 sm:p-8 text-[#111827]">
+              <div className="mb-5">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F0FDFA] border border-[#CCFBF1] text-[#0F766E] text-[10px] font-bold tracking-[0.08em] uppercase">
+                  <Sparkles className="w-3 h-3" />
+                  {mode === 'login' ? 'WELCOME TO CAREERPILOT AI' : 'GET STARTED'}
+                </span>
 
-          {infoMessage && (
-            <div className="mb-4 flex items-start gap-2 rounded-lg border border-teal-200 bg-[#F0FDFA] px-3.5 py-2.5 text-xs text-[#0F766E]">
-              <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0 text-[#0F766E]" />
-              <span>{infoMessage}</span>
-            </div>
-          )}
+                <h2 className="mt-3.5 text-[23px] font-bold text-[#111827] tracking-tight leading-snug">
+                  {mode === 'login' ? 'Welcome back' : 'Create your CareerPilot account'}
+                </h2>
+                <p className="text-xs text-[#6B7280] mt-1">
+                  {mode === 'login'
+                    ? 'Sign in to find your next career leap.'
+                    : 'Start building ATS-optimized resumes and roadmaps'}
+                </p>
+              </div>
 
-          <AnimatePresence mode="wait">
-            <motion.form
-              key={mode}
-              initial={{ opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -4 }}
-              transition={{ duration: 0.14 }}
-              onSubmit={handleSubmit}
-              className="space-y-4"
-            >
-              {mode === 'signup' && (
-                <div>
-                  <label className="block text-xs font-medium text-[#111827] mb-1.5">
-                    Full Name
-                  </label>
-                  <div className="relative">
-                    <User className="w-4 h-4 text-[#6B7280] absolute left-3.5 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="text"
-                      required
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      placeholder="Your Name"
-                      className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-[#E2E8F0] bg-white text-sm text-[#111827] placeholder:text-[#6B7280]/70 focus:outline-none focus:border-[#0F766E] focus:ring-2 focus:ring-[#0F766E]/15 transition-all"
-                    />
-                  </div>
+              {error && (
+                <div className="mb-4 flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700">
+                  <AlertCircle className="w-4 h-4 mt-0.5 shrink-0 text-rose-600" />
+                  <span>{error}</span>
                 </div>
               )}
 
-              <div>
-                <label className="block text-xs font-medium text-[#111827] mb-1.5">
-                  Email address
-                </label>
-                <div className="relative">
-                  <Mail className="w-4 h-4 text-[#6B7280] absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="name@example.com"
-                    className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-[#E2E8F0] bg-white text-sm text-[#111827] placeholder:text-[#6B7280]/70 focus:outline-none focus:border-[#0F766E] focus:ring-2 focus:ring-[#0F766E]/15 transition-all"
-                  />
+              {infoMessage && (
+                <div className="mb-4 flex items-start gap-2 rounded-lg border border-teal-200 bg-[#F0FDFA] px-3.5 py-2.5 text-xs text-[#0F766E]">
+                  <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0 text-[#0F766E]" />
+                  <span>{infoMessage}</span>
                 </div>
-              </div>
+              )}
 
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-xs font-medium text-[#111827]">
-                    Password
+              <AnimatePresence mode="wait">
+                <motion.form
+                  key={mode}
+                  initial={{ opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.14 }}
+                  onSubmit={handleSubmit}
+                  className="space-y-4"
+                >
+                  {mode === 'signup' && (
+                    <div>
+                      <label className="block text-xs font-semibold text-[#111827] mb-1.5">
+                        Full Name
+                      </label>
+                      <div className="relative">
+                        <User className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                        <input
+                          type="text"
+                          required
+                          value={fullName}
+                          onChange={(e) => setFullName(e.target.value)}
+                          placeholder="Your Name"
+                          className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] text-sm text-[#111827] placeholder:text-[#94A3B8] focus:bg-white focus:outline-none focus:border-[#0F766E] focus:ring-2 focus:ring-[#0F766E]/15 transition-all"
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  <div>
+                    <label className="block text-xs font-semibold text-[#111827] mb-1.5">
+                      Email address
+                    </label>
+                    <div className="relative">
+                      <Mail className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="email"
+                        required
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="name@example.com"
+                        className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] text-sm text-[#111827] placeholder:text-[#94A3B8] focus:bg-white focus:outline-none focus:border-[#0F766E] focus:ring-2 focus:ring-[#0F766E]/15 transition-all"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label className="block text-xs font-semibold text-[#111827]">
+                        Password
+                      </label>
+                      {mode === 'login' && (
+                        <button
+                          type="button"
+                          onClick={handleForgotPassword}
+                          className="text-xs font-medium text-[#0F766E] hover:text-[#115E59]"
+                        >
+                          Forgot password?
+                        </button>
+                      )}
+                    </div>
+                    <div className="relative">
+                      <Lock className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                      <input
+                        type={showPassword ? 'text' : 'password'}
+                        required
+                        minLength={6}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="••••••••"
+                        className="w-full pl-10 pr-10 py-2.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] text-sm text-[#111827] placeholder:text-[#94A3B8] focus:bg-white focus:outline-none focus:border-[#0F766E] focus:ring-2 focus:ring-[#0F766E]/15 transition-all"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((s) => !s)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-[#94A3B8] hover:text-[#111827]"
+                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      >
+                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  </div>
+
+                  <label className="inline-flex items-center gap-2 text-xs text-[#4B5563] cursor-pointer pt-0.5 select-none">
+                    <input
+                      type="checkbox"
+                      checked={keepSignedIn}
+                      onChange={(e) => setKeepSignedIn(e.target.checked)}
+                      className="rounded border-[#CBD5E1] text-[#0F766E] accent-[#0F766E] focus:ring-[#0F766E]"
+                    />
+                    Keep me signed in on this device
                   </label>
-                  {mode === 'login' && (
-                    <button
-                      type="button"
-                      onClick={handleForgotPassword}
-                      className="text-xs font-medium text-[#0F766E] hover:text-[#115E59]"
-                    >
-                      Forgot password?
-                    </button>
+
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-[#0F766E] hover:bg-[#115E59] text-white text-sm font-semibold transition-colors disabled:opacity-60"
+                  >
+                    {loading ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        {mode === 'login' ? 'Signing in...' : 'Creating account...'}
+                      </>
+                    ) : (
+                      <>
+                        {mode === 'login' ? 'Sign in to Workspace' : 'Create Workspace Account'}
+                        <ArrowRight className="w-4 h-4" />
+                      </>
+                    )}
+                  </button>
+                </motion.form>
+              </AnimatePresence>
+
+              <div className="mt-6 pt-5 border-t border-[#E2E8F0] text-center space-y-2.5">
+                <div className="text-xs text-[#4B5563]">
+                  {mode === 'login' ? (
+                    <>
+                      Don&apos;t have an account?{' '}
+                      <button
+                        type="button"
+                        onClick={() => toggleMode('signup')}
+                        className="font-semibold text-[#0F766E] hover:text-[#115E59]"
+                      >
+                        Sign up for free
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      Already have an account?{' '}
+                      <button
+                        type="button"
+                        onClick={() => toggleMode('login')}
+                        className="font-semibold text-[#0F766E] hover:text-[#115E59]"
+                      >
+                        Sign in to Workspace
+                      </button>
+                    </>
                   )}
                 </div>
-                <div className="relative">
-                  <Lock className="w-4 h-4 text-[#6B7280] absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    required
-                    minLength={6}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
-                    className="w-full pl-10 pr-10 py-2.5 rounded-lg border border-[#E2E8F0] bg-white text-sm text-[#111827] placeholder:text-[#6B7280]/70 focus:outline-none focus:border-[#0F766E] focus:ring-2 focus:ring-[#0F766E]/15 transition-all"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((s) => !s)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6B7280] hover:text-[#111827]"
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
+
+                <div className="flex items-center justify-center gap-1.5 text-[10.5px] leading-snug text-[#6B7280]">
+                  <Lock className="w-3 h-3 text-[#94A3B8] shrink-0" />
+                  <span>Secure authentication powered by Supabase Auth &bull; End-to-end encrypted</span>
                 </div>
               </div>
-
-              <label className="inline-flex items-center gap-2 text-xs text-[#4B5563] cursor-pointer pt-0.5">
-                <input
-                  type="checkbox"
-                  checked={keepSignedIn}
-                  onChange={(e) => setKeepSignedIn(e.target.checked)}
-                  className="rounded border-[#E2E8F0] text-[#0F766E] focus:ring-[#0F766E]"
-                />
-                Keep me signed in on this device
-              </label>
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-[#0F766E] hover:bg-[#115E59] text-white text-sm font-semibold transition-colors disabled:opacity-60"
-              >
-                {loading ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    {mode === 'login' ? 'Signing in...' : 'Creating account...'}
-                  </>
-                ) : (
-                  <>
-                    {mode === 'login' ? 'Sign in to Workspace' : 'Create Workspace Account'}
-                    <ArrowRight className="w-4 h-4" />
-                  </>
-                )}
-              </button>
-            </motion.form>
-          </AnimatePresence>
-
-          <div className="mt-6 pt-5 border-t border-[#E2E8F0] text-center space-y-3">
-            <div className="text-xs text-[#4B5563]">
-              {mode === 'login' ? (
-                <>
-                  Don&apos;t have an account?{' '}
-                  <button
-                    type="button"
-                    onClick={() => toggleMode('signup')}
-                    className="font-semibold text-[#0F766E] hover:text-[#115E59]"
-                  >
-                    Sign up for free
-                  </button>
-                </>
-              ) : (
-                <>
-                  Already have an account?{' '}
-                  <button
-                    type="button"
-                    onClick={() => toggleMode('login')}
-                    className="font-semibold text-[#0F766E] hover:text-[#115E59]"
-                  >
-                    Sign in to Workspace
-                  </button>
-                </>
-              )}
-            </div>
-
-            <div className="flex items-center justify-center gap-1.5 text-[11px] text-[#6B7280]">
-              <Shield className="w-3.5 h-3.5 text-[#0F766E]" />
-              <span>Secure authentication powered by Supabase Auth &bull; End-to-end encrypted</span>
             </div>
           </div>
+        </div>
+
+        <div className="hidden lg:block text-[11.5px] text-white/65">
+          CareerPilot AI Workspace &bull; Precision tools for career authoring
         </div>
       </div>
     </div>
